@@ -1,5 +1,6 @@
 use mchose::device::enumerate_keyboards;
 use mchose::keyboard::{KeyboardClient, KeyboardCodec};
+use mchose::models;
 
 fn main() {
     let allow_physical = std::env::var("MCHOSE_ALLOW_PHYSICAL").is_ok_and(|value| value == "1");
@@ -12,11 +13,18 @@ fn main() {
     println!("{}", serde_json::to_string_pretty(&keyboards).unwrap());
 
     for device in keyboards {
-        println!("opening {}...", device.path);
-        let _client = KeyboardClient::new(
+        let Some(model) = models::by_usb_ids(device.vendor_id, device.product_id) else {
+            println!("skipping unrecognized device {}", device.path);
+            continue;
+        };
+        println!("opening {} ({})...", device.path, model.display_name);
+        let mut client = KeyboardClient::new(
             mchose::transport::HidTransport::open(&device).expect("failed to open device"),
-            KeyboardCodec::new(5),
+            KeyboardCodec::new(model.report_id),
         );
-        println!("opened {}", device.model_id().unwrap_or("unknown"));
+        match client.firmware_version() {
+            Ok(version) => println!("firmware: {version}"),
+            Err(error) => eprintln!("firmware query failed: {error}"),
+        }
     }
 }

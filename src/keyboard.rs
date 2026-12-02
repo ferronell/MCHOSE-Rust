@@ -37,7 +37,7 @@ impl KeyboardCodec {
         for position in positions {
             payload.extend_from_slice(&position.to_le_bytes());
         }
-        Ok(self.packets.encode(131, header, &payload)?)
+        Ok(self.packets.encode_aligned(131, header, &payload, 2)?)
     }
 
     pub fn set_keymap(
@@ -52,7 +52,7 @@ impl KeyboardCodec {
             payload.extend_from_slice(&position.to_le_bytes());
             payload.extend_from_slice(&value.to_le_bytes());
         }
-        Ok(self.packets.encode(3, header, &payload)?)
+        Ok(self.packets.encode_aligned(3, header, &payload, 6)?)
     }
 
     pub fn decode_keymap(self, records: &[u8]) -> Result<Vec<(u16, u32)>, KeymapError> {
@@ -87,6 +87,18 @@ impl<T: Transport> KeyboardClient<T> {
         None
     }
 
+    pub fn firmware_version(&mut self) -> Result<u8, KeymapError> {
+        let packets = self.codec.packets.encode(130, 2, &[])?;
+        let responses = self
+            .transport
+            .exchange(packets)
+            .map_err(|error| KeymapError::Transport(error.to_string()))?;
+        responses
+            .first()
+            .map(|packet| packet[6])
+            .ok_or_else(|| KeymapError::Transport("empty version response".into()))
+    }
+
     pub fn write_keymap(
         &mut self,
         position: u8,
@@ -111,14 +123,12 @@ impl<T: Transport> KeyboardClient<T> {
             .transport
             .exchange(packets)
             .map_err(|error| KeymapError::Transport(error.to_string()))?;
-        let payload = responses
-            .into_iter()
-            .next()
-            .map(|packet| {
-                let length = packet[5] as usize;
-                packet[crate::protocol::HEADER_SIZE..crate::protocol::HEADER_SIZE + length].to_vec()
-            })
-            .unwrap_or_default();
+        let payload = PacketCodec::new(5)
+            .decode_sequence(&responses)
+            .map_err(|error| KeymapError::Transport(error.to_string()))?;
+        if payload.is_empty() && !positions.is_empty() {
+            return Err(KeymapError::Transport("empty keymap response".into()));
+        }
         self.codec.decode_keymap(&payload)
     }
 }

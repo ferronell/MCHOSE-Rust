@@ -55,10 +55,14 @@ impl Transport for Emulator {
             }
             let command = packet[0];
             let header = packet[2];
+            let length = packet[5] as usize;
+            if length > crate::protocol::MAX_PAYLOAD || 6 + length > crate::protocol::CHECKSUM_INDEX
+            {
+                return Err(TransportError::InvalidReportLength(length));
+            }
             let response = match command {
                 130 if header == 2 => self.codec.encode(130, header, &[107]),
                 3 => {
-                    let length = packet[5] as usize;
                     for record in packet[6..6 + length].as_chunks::<6>().0.iter() {
                         let position = u16::from_le_bytes([record[0], record[1]]);
                         let value =
@@ -68,7 +72,6 @@ impl Transport for Emulator {
                     self.codec.encode(3, header, &[])
                 }
                 131 => {
-                    let length = packet[5] as usize;
                     let mut response = Vec::new();
                     for position in packet[6..6 + length].as_chunks::<2>().0.iter() {
                         let position = u16::from_le_bytes([position[0], position[1]]);

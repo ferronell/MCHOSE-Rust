@@ -13,6 +13,8 @@ pub enum ProtocolError {
     Checksum { expected: u8, actual: u8 },
     #[error("packet sequence is incomplete")]
     IncompleteSequence,
+    #[error("packet sequence has an unexpected order or count")]
+    InvalidSequence,
     #[error("payload has {0} bytes; packet count exceeds 255")]
     PayloadTooLarge(usize),
 }
@@ -80,6 +82,87 @@ impl PacketCodec {
             });
         }
         Ok(packet[HEADER_SIZE..HEADER_SIZE + length].to_vec())
+    }
+
+    /// Reassemble a complete multi-packet response, validating order,
+    /// count and every packet's checksum.
+    pub fn decode_sequence(self, packets: &[Vec<u8>]) -> Result<Vec<u8>, ProtocolError> {
+        let first = packets.first().ok_or(ProtocolError::IncompleteSequence)?;
+        if first.len() != PACKET_SIZE {
+            return Err(ProtocolError::InvalidLength {
+                expected: PACKET_SIZE,
+                actual: first.len(),
+            });
+        }
+        let expected_count = first[3];
+        if expected_count == 0 || packets.len() != expected_count as usize {
+            return Err(ProtocolError::IncompleteSequence);
+        }
+        let mut payload = Vec::with_capacity(expected_count as usize * MAX_PAYLOAD);
+        for (index, packet) in packets.iter().enumerate() {
+            if packet.len() != PACKET_SIZE {
+                return Err(ProtocolError::InvalidLength {
+                    expected: PACKET_SIZE,
+                    actual: packet.len(),
+                });
+            }
+            let expected = checksum(&packet[..CHECKSUM_INDEX]);
+            let actual = packet[CHECKSUM_INDEX];
+            if actual != expected {
+                return Err(ProtocolError::Checksum { expected, actual });
+            }
+            if packet[3] != expected_count || packet[4] as usize != index || packet[2] != first[2] {
+                return Err(ProtocolError::InvalidSequence);
+            }
+            let length = packet[5] as usize;
+            if length > MAX_PAYLOAD || 6 + length > CHECKSUM_INDEX {
+                return Err(ProtocolError::InvalidLength {
+                    expected: MAX_PAYLOAD,
+                    actual: length,
+                });
+            }
+            payload.extend_from_slice(&packet[HEADER_SIZE..HEADER_SIZE + length]);
+        }
+        Ok(payload)
+    }
+
+    /// Encode payload chunks aligned to a record size so a record never
+    /// straddles a packet boundary.
+    pub fn encode_aligned(
+        self,
+        command: u8,
+        layer_header: u8,
+        payload: &[u8],
+        record_size: usize,
+    ) -> Result<Vec<Vec<u8>>, ProtocolError> {
+        if record_size == 0 || !payload.len().is_multiple_of(record_size) {
+            return Err(ProtocolError::InvalidLength {
+                expected: record_size,
+                actual: payload.len(),
+            });
+        }
+        let per_packet = (MAX_PAYLOAD / record_size).max(1) * record_size;
+        let packet_count = payload.len().div_ceil(per_packet).max(1);
+        if packet_count > u8::MAX as usize {
+            return Err(ProtocolError::PayloadTooLarge(payload.len()));
+        }
+        let mut packets = Vec::with_capacity(packet_count);
+        for index in 0..packet_count {
+            let start = index * per_packet;
+            let end = (start + per_packet).min(payload.len());
+            let body = &payload[start..end];
+            let mut packet = vec![0; PACKET_SIZE];
+            packet[0] = command;
+            packet[1] = self.report_id;
+            packet[2] = layer_header;
+            packet[3] = packet_count as u8;
+            packet[4] = index as u8;
+            packet[5] = body.len() as u8;
+            packet[HEADER_SIZE..HEADER_SIZE + body.len()].copy_from_slice(body);
+            packet[CHECKSUM_INDEX] = checksum(&packet[..CHECKSUM_INDEX]);
+            packets.push(packet);
+        }
+        Ok(packets)
     }
 }
 
