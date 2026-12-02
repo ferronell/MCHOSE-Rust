@@ -6,6 +6,7 @@ pub mod func_config;
 pub mod keyboard;
 pub mod keycodes;
 pub mod layers;
+pub mod macros;
 pub mod models;
 pub mod profile;
 pub mod protocol;

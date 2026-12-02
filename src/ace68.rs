@@ -390,6 +390,52 @@ impl Ace68Hid {
         self.read_region(0xa2, profile as u16 * DKS_AREA as u16, DKS_AREA as u16)
     }
 
+    /// Read the profile's 2048-byte macro area (16 slots, offset table at 0).
+    /// The area is per-profile on this board (`macroMode.shared == false`).
+    pub fn read_macros(&self, profile: u8) -> Result<Vec<u8>, Ace68Error> {
+        self.read_region(
+            0x0c,
+            profile as u16 * crate::macros::MACRO_AREA_SIZE as u16,
+            crate::macros::MACRO_AREA_SIZE as u16,
+        )
+    }
+
+    /// Write the whole 2048-byte macro area and verify it by reading it back.
+    /// Callers should build the buffer with `macros::pack_area` and only change
+    /// the slots they intend to — this overwrites every macro in the profile.
+    ///
+    /// The firmware flushes macro writes to flash asynchronously: an immediate
+    /// re-read can return the previous contents, and a long read straight after
+    /// a write burst can time out. Poll until the area matches (or the window
+    /// closes) instead of trusting one fixed delay.
+    pub fn write_macros(&self, profile: u8, bytes: &[u8]) -> Result<(), Ace68Error> {
+        self.write_region(
+            0x0d,
+            profile as u16 * crate::macros::MACRO_AREA_SIZE as u16,
+            bytes,
+        )?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+        let mut last_error = None;
+        while std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            match self.read_macros(profile) {
+                Ok(back) if back == bytes => return Ok(()),
+                Ok(back) => {
+                    let first_diff = back
+                        .iter()
+                        .zip(bytes.iter())
+                        .position(|(a, b)| a != b)
+                        .unwrap_or(0);
+                    last_error = Some(Ace68Error::Hid(format!(
+                        "macro read-back mismatch at byte {first_diff}"
+                    )));
+                }
+                Err(error) => last_error = Some(error),
+            }
+        }
+        Err(last_error.unwrap_or(Ace68Error::Timeout))
+    }
+
     pub fn write_dks(&self, profile: u8, bytes: &[u8]) -> Result<(), Ace68Error> {
         self.write_region(0xa3, profile as u16 * DKS_AREA as u16, bytes)
     }
