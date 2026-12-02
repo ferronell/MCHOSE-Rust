@@ -93,9 +93,6 @@ pub struct MchoseApp {
     macros_raw: Option<Vec<u8>>,
     macro_slot: usize,
     macro_name_buf: String,
-    caps_settings: crate::caps_chords::CapsSettings,
-    caps_target_usage: u8,
-    caps_macro_slot: u8,
     selected_key: Option<u8>,
     selected_index: Option<usize>,
     tab: Tab,
@@ -126,9 +123,6 @@ impl Default for MchoseApp {
             macros_raw: None,
             macro_slot: 0,
             macro_name_buf: String::new(),
-            caps_settings: crate::caps_chords::CapsSettings::load().unwrap_or_default(),
-            caps_target_usage: 0x5e,
-            caps_macro_slot: 0,
             selected_key: None,
             selected_index: None,
             tab: Tab::Keys,
@@ -143,8 +137,6 @@ impl Default for MchoseApp {
 impl MchoseApp {
     pub fn new() -> Self {
         let mut app = Self::default();
-        crate::caps_hook::start();
-        crate::caps_hook::update(app.caps_settings.clone());
         app.connect();
         app
     }
@@ -169,7 +161,6 @@ impl MchoseApp {
             return;
         };
         self.active_profile = hid.active_profile().unwrap_or(0);
-        crate::caps_hook::set_profile(self.active_profile);
         // Keep the layer selector on the profile that is actually in use.
         self.layer_id = LayerId::new(self.active_profile, self.layer_id.os, self.layer_id.kind);
 
@@ -257,13 +248,6 @@ impl MchoseApp {
         match hid.read_macros(self.active_profile) {
             Ok(raw) => match crate::macros::parse_area(&raw) {
                 Ok(slots) => {
-                    crate::caps_hook::set_macros(
-                        slots
-                            .iter()
-                            .enumerate()
-                            .map(|(i, slot)| (i as u8, slot.actions.clone()))
-                            .collect(),
-                    );
                     self.macros = Some(slots);
                     self.macros_raw = Some(raw);
                 }
@@ -518,7 +502,6 @@ impl MchoseApp {
         match hid.switch_profile(profile) {
             Ok(()) => {
                 self.active_profile = profile;
-                crate::caps_hook::set_profile(profile);
                 self.layer_id = LayerId::new(profile, self.layer_id.os, self.layer_id.kind);
                 self.reload_profile_config();
                 self.reload_travel();
@@ -1307,9 +1290,19 @@ impl MchoseApp {
             });
         }
 
-        // ---------- Caps chords (independent of Fn) ----------
-        ui.collapsing("Caps + key (independent chords)", |ui| {
-            self.caps_chords_section(ui, index);
+        // ---------- Fully onboard Caps + key ----------
+        ui.collapsing("Caps + key (onboard)", |ui| {
+            ui.label(
+                RichText::new(
+                    "Caps already holds Fn on this keyboard. Assign the selected key on Keys → Windows Fn; that binding is stored on the keyboard and works with this app closed. Firmware limitation: Fn+key and Caps+key share that record, so they cannot be independent without software.",
+                )
+                .small()
+                .color(Color32::GRAY),
+            );
+            if ui.button("Open this key's Windows Fn binding").clicked() {
+                self.layer_id = LayerId::new(self.active_profile, 0, 1);
+                self.tab = Tab::Keys;
+            }
         });
 
         ui.separator();
@@ -1320,159 +1313,6 @@ impl MchoseApp {
             .small()
             .color(Color32::GRAY),
         );
-    }
-
-    /// Caps chord editor. Deliberately honest about being software-assisted:
-    /// the board has no third layer, so Caps is set to a plain Caps key and the
-    /// app supplies the chord output. Fn-layer records are never touched here.
-    fn caps_chords_section(&mut self, ui: &mut egui::Ui, index: usize) {
-        use crate::caps_chords::{CAPS_USAGE, ChordOutput, caps_record, is_stock_caps_mt};
-
-        ui.label(
-            RichText::new(
-                "Caps tap = CapsLock. Caps + key = your chosen output, independent of Fn. Requires mchose-ui.exe running.",
-            )
-            .small()
-            .color(Color32::GRAY),
-        );
-        match crate::caps_hook::status() {
-            crate::caps_hook::HookStatus::Running => {}
-            crate::caps_hook::HookStatus::InstallFailed => {
-                ui.label(
-                    RichText::new("Keyboard hook could not be installed — chords are inactive.")
-                        .color(Color32::from_rgb(0xe0, 0x6c, 0x6c)),
-                );
-            }
-            crate::caps_hook::HookStatus::Starting => {
-                ui.label(
-                    RichText::new("Keyboard hook is starting…")
-                        .small()
-                        .color(Color32::GRAY),
-                );
-            }
-        }
-
-        let caps_index = crate::models::ace68_v2::by_hid_usage(CAPS_USAGE.into())
-            .and_then(|key| crate::models::ace68_v2::key_index(key.position));
-        let caps_rec = caps_index.and_then(|i| self.layers.get(self.layer_id)?.record(i));
-        if caps_rec.is_some_and(is_stock_caps_mt) {
-            ui.label(
-                RichText::new(
-                    "Caps is still the stock tap-Caps/hold-Fn key. Convert it to a plain Caps key or the board will send F1/F2 before the app can tell Caps+1 apart from Fn+1.",
-                )
-                .small()
-                .color(Color32::from_rgb(0xd0, 0xa0, 0x4a)),
-            );
-            if ui
-                .button("Convert Caps to plain CapsLock (required)")
-                .clicked()
-            {
-                let record = caps_record().to_bytes();
-                if let Some(i) = caps_index
-                    && let Some(layer) = self.layers.get_mut(self.layer_id)
-                {
-                    layer.set_record(i, record);
-                    self.status = "Caps is now a plain CapsLock key. Apply to write; the hook takes over chords.".into();
-                }
-            }
-        } else {
-            ui.label(
-                RichText::new("Caps is a plain CapsLock key — the hook can own chords.")
-                    .small()
-                    .color(Color32::GRAY),
-            );
-        }
-
-        let Some(key) = crate::models::ace68_v2::KEYS
-            .iter()
-            .find(|k| crate::models::ace68_v2::key_index(k.position) == Some(index))
-        else {
-            ui.label("Selected position has no firmware record.");
-            return;
-        };
-        let usage = key.hid_usage as u8;
-        if usage == CAPS_USAGE {
-            ui.label("Caps itself cannot be a chord target.");
-            return;
-        }
-
-        let profile = self.active_profile;
-        let current = self.caps_settings.output(profile, usage);
-        ui.horizontal(|ui| {
-            ui.label(format!("Caps + {} sends", key.name));
-            ui.label(
-                RichText::new(
-                    current
-                        .map(ChordOutput::label)
-                        .unwrap_or_else(|| "nothing (normal key)".into()),
-                )
-                .color(if current.is_some() {
-                    ACCENT
-                } else {
-                    Color32::GRAY
-                }),
-            );
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Key output");
-            key_usage_picker(ui, "caps_target_usage", &mut self.caps_target_usage);
-            if ui.button("Set key chord").clicked() {
-                self.caps_settings.set_output(
-                    profile,
-                    usage,
-                    Some(ChordOutput::Key(self.caps_target_usage)),
-                );
-                self.save_caps_settings();
-            }
-        });
-        ui.horizontal(|ui| {
-            ui.label("Macro slot");
-            ui.add(
-                egui::DragValue::new(&mut self.caps_macro_slot)
-                    .range(0..=15)
-                    .prefix("#")
-                    .custom_formatter(|n, _| format!("{}", n as u8 + 1)),
-            );
-            if ui.button("Set macro chord").clicked() {
-                self.caps_settings.set_output(
-                    profile,
-                    usage,
-                    Some(ChordOutput::Macro(self.caps_macro_slot)),
-                );
-                self.save_caps_settings();
-            }
-            if current.is_some() && ui.button("Clear").clicked() {
-                self.caps_settings.set_output(profile, usage, None);
-                self.save_caps_settings();
-            }
-        });
-
-        let bindings = self.caps_settings.bindings(profile);
-        if !bindings.is_empty() {
-            ui.separator();
-            ui.label(
-                RichText::new(format!("Profile {} chords", profile + 1))
-                    .small()
-                    .color(Color32::GRAY),
-            );
-            for (usage, output) in bindings {
-                ui.horizontal(|ui| {
-                    let name = keycodes::label_for(KeyRecord::basic(usage, 0)).unwrap_or("?");
-                    ui.label(format!("Caps + {name} → {}", output.label()));
-                });
-            }
-        }
-    }
-
-    fn save_caps_settings(&mut self) {
-        match self.caps_settings.save() {
-            Ok(()) => {
-                crate::caps_hook::update(self.caps_settings.clone());
-                self.status = "Caps chords saved (app must stay running). Fn is unchanged.".into();
-            }
-            Err(error) => self.status = format!("Could not save Caps chords: {error}"),
-        }
     }
 
     // ---------- Macros ----------

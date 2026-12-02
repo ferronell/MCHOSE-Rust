@@ -1,11 +1,8 @@
 pub mod ace68;
 pub mod advanced;
 pub mod app;
-pub mod caps_chords;
-pub mod caps_hook;
 pub mod device;
 pub mod func_config;
-pub mod hid_usage;
 pub mod keyboard;
 pub mod keycodes;
 pub mod layers;
