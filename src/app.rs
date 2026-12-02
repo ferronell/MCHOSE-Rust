@@ -59,6 +59,7 @@ enum Tab {
     Lighting,
     Performance,
     Switches,
+    Advanced,
 }
 
 pub struct MchoseApp {
@@ -70,6 +71,12 @@ pub struct MchoseApp {
     func: Option<FuncConfig>,
     func_raw: Vec<u8>,
     travel: Option<TravelMap>,
+    dks: Option<Vec<u8>>,
+    mt: Option<Vec<u8>>,
+    tgl: Option<Vec<u8>>,
+    dks_orig: Option<Vec<u8>>,
+    mt_orig: Option<Vec<u8>>,
+    tgl_orig: Option<Vec<u8>>,
     selected_key: Option<u8>,
     selected_index: Option<usize>,
     tab: Tab,
@@ -90,6 +97,12 @@ impl Default for MchoseApp {
             func: None,
             func_raw: Vec::new(),
             travel: None,
+            dks: None,
+            mt: None,
+            tgl: None,
+            dks_orig: None,
+            mt_orig: None,
+            tgl_orig: None,
             selected_key: None,
             selected_index: None,
             tab: Tab::Keys,
@@ -151,6 +164,7 @@ impl MchoseApp {
         self.layers = set;
         self.reload_profile_config();
         self.reload_travel();
+        self.reload_advanced();
 
         self.status = if failures == 0 {
             format!(
@@ -183,6 +197,24 @@ impl MchoseApp {
         }
     }
 
+    fn reload_advanced(&mut self) {
+        let Some(hid) = self.hid.as_ref() else {
+            return;
+        };
+        if let Ok(raw) = hid.read_dks(self.active_profile) {
+            self.dks = Some(raw.clone());
+            self.dks_orig = Some(raw);
+        }
+        if let Ok(raw) = hid.read_mt(self.active_profile) {
+            self.mt = Some(raw.clone());
+            self.mt_orig = Some(raw);
+        }
+        if let Ok(raw) = hid.read_tgl(self.active_profile) {
+            self.tgl = Some(raw.clone());
+            self.tgl_orig = Some(raw);
+        }
+    }
+
     fn current_layer(&self) -> Option<&Layer> {
         self.layers.get(self.layer_id)
     }
@@ -212,8 +244,14 @@ impl MchoseApp {
         self.travel.as_ref().is_some_and(TravelMap::is_dirty)
     }
 
+    fn advanced_dirty(&self) -> bool {
+        (self.dks.is_some() && self.dks != self.dks_orig)
+            || (self.mt.is_some() && self.mt != self.mt_orig)
+            || (self.tgl.is_some() && self.tgl != self.tgl_orig)
+    }
+
     fn anything_dirty(&self) -> bool {
-        self.layers.any_dirty() || self.func_dirty() || self.travel_dirty()
+        self.layers.any_dirty() || self.func_dirty() || self.travel_dirty() || self.advanced_dirty()
     }
 
     // ---------- apply ----------
@@ -239,6 +277,12 @@ impl MchoseApp {
         if self.travel_dirty() {
             match self.apply_travel() {
                 Ok(count) => notes.push(format!("{count} switch record(s) written")),
+                Err(error) => notes.push(error),
+            }
+        }
+        if self.advanced_dirty() {
+            match self.apply_advanced() {
+                Ok(()) => notes.push("advanced keys written".into()),
                 Err(error) => notes.push(error),
             }
         }
@@ -344,6 +388,32 @@ impl MchoseApp {
         }
     }
 
+    fn apply_advanced(&mut self) -> Result<(), String> {
+        let Some(hid) = self.hid.as_ref() else {
+            return Err("not connected".into());
+        };
+        if let Some(dks) = self.dks.as_ref() {
+            if self.dks_orig.as_ref() != Some(dks) {
+                hid.write_dks(self.active_profile, dks)
+                    .map_err(|e| format!("DKS write failed: {e}"))?;
+            }
+        }
+        if let Some(mt) = self.mt.as_ref() {
+            if self.mt_orig.as_ref() != Some(mt) {
+                hid.write_mt(self.active_profile, mt)
+                    .map_err(|e| format!("MT write failed: {e}"))?;
+            }
+        }
+        if let Some(tgl) = self.tgl.as_ref() {
+            if self.tgl_orig.as_ref() != Some(tgl) {
+                hid.write_tgl(self.active_profile, tgl)
+                    .map_err(|e| format!("TGL write failed: {e}"))?;
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        Ok(())
+    }
+
     fn switch_active_profile(&mut self, profile: u8) {
         if self.hid.is_none() {
             self.status = "Not connected.".into();
@@ -358,6 +428,7 @@ impl MchoseApp {
                 self.layer_id = LayerId::new(profile, self.layer_id.os, self.layer_id.kind);
                 self.reload_profile_config();
                 self.reload_travel();
+                self.reload_advanced();
                 self.status = format!("Switched to profile {}.", profile + 1);
             }
             Err(error) => self.status = format!("Profile switch failed: {error}"),
@@ -434,6 +505,7 @@ impl MchoseApp {
                 ("Lighting", Tab::Lighting),
                 ("Performance", Tab::Performance),
                 ("Switches", Tab::Switches),
+                ("Advanced", Tab::Advanced),
             ] {
                 if ui.selectable_label(self.tab == tab, label).clicked() {
                     self.tab = tab;
@@ -925,6 +997,216 @@ impl MchoseApp {
             travel.set(index, config);
         }
     }
+
+    fn advanced_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Advanced keys");
+        ui.label(
+            RichText::new(
+                "Select a key on the Keys tab, then bind Rapid trigger, Snap tap, Hold/tap, Toggle, or Dynamic keystroke.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        ui.add_space(6.0);
+
+        let Some(index) = self.selected_index else {
+            ui.label("No key selected. Pick a key on the Keys tab first.");
+            return;
+        };
+        ui.label(format!("Selected record index: {index}"));
+
+        // ---------- Rapid trigger ----------
+        ui.collapsing("Rapid trigger", |ui| {
+            ui.label("Per-key rapid-trigger distances live on the Switches tab.");
+            if let Some(travel) = self.travel.as_ref()
+                && let Some(sw) = travel.get(index)
+            {
+                ui.label(format!(
+                    "Current: press {} · release {} · actuation {}",
+                    sw.rt_press, sw.rt_release, sw.actuation
+                ));
+            }
+            if ui.button("Open Switches tab").clicked() {
+                self.tab = Tab::Switches;
+            }
+        });
+
+        // ---------- Hold/tap (MT) ----------
+        if self.mt.is_some() {
+            ui.collapsing("Hold/tap (MT)", |ui| {
+                let mut slot_idx = 0usize;
+                // Find a slot already bound to this key, if any.
+                if let Some(layer) = self.layers.get(self.layer_id)
+                    && let Some(rec) = layer.record(index)
+                    && rec[0] == 0x92
+                {
+                    slot_idx = rec[1] as usize;
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Slot");
+                    ui.add(egui::DragValue::new(&mut slot_idx).range(0..=41));
+                });
+                let offset = slot_idx * 6;
+                let mut slot = crate::advanced::MtSlot::decode(&self.mt.as_ref().unwrap()[offset..offset + 6])
+                    .unwrap_or_else(|| crate::advanced::MtSlot {
+                        click: KeyRecord { key_type: 0x10, code1: 0, code2: 0x39 },
+                        down: KeyRecord { key_type: 0x32, code1: 0x01, code2: 0 },
+                        delay_ms: 200,
+                    });
+                ui.horizontal(|ui| {
+                    ui.label("Tap key");
+                    record_editor(ui, &mut slot.click);
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Hold key");
+                    record_editor(ui, &mut slot.down);
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Delay (ms)");
+                    ui.add(egui::DragValue::new(&mut slot.delay_ms).range(0..=2550));
+                });
+                let mut bytes = self.mt.take().unwrap();
+                bytes[offset..offset + 6].copy_from_slice(&slot.encode());
+                self.mt = Some(bytes);
+                if ui.button("Bind to selected key").clicked() {
+                    if let Some(layer) = self.layers.get_mut(self.layer_id) {
+                        layer.set_record(index, [0x92, slot_idx as u8, (slot.delay_ms / 10) as u8]);
+                    }
+                    self.status = format!("MT slot {slot_idx} bound to record {index}.");
+                }
+            });
+        }
+
+        // ---------- Toggle (TGL) ----------
+        if self.tgl.is_some() {
+            ui.collapsing("Toggle (TGL)", |ui| {
+                let mut slot_idx = 0usize;
+                if let Some(layer) = self.layers.get(self.layer_id)
+                    && let Some(rec) = layer.record(index)
+                    && rec[0] == 0x91
+                {
+                    slot_idx = rec[1] as usize;
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Slot");
+                    ui.add(egui::DragValue::new(&mut slot_idx).range(0..=41));
+                });
+                let offset = slot_idx * 3;
+                let mut slot = crate::advanced::TglSlot::decode(&self.tgl.as_ref().unwrap()[offset..offset + 3])
+                    .unwrap_or_else(|| crate::advanced::TglSlot {
+                        key: KeyRecord { key_type: 0x10, code1: 0, code2: 0x39 },
+                    });
+                ui.horizontal(|ui| {
+                    ui.label("Toggled key");
+                    record_editor(ui, &mut slot.key);
+                });
+                let mut bytes = self.tgl.take().unwrap();
+                bytes[offset..offset + 3].copy_from_slice(&slot.encode());
+                self.tgl = Some(bytes);
+                if ui.button("Bind to selected key").clicked() {
+                    if let Some(layer) = self.layers.get_mut(self.layer_id) {
+                        layer.set_record(index, [0x91, slot_idx as u8, 0]);
+                    }
+                    self.status = format!("TGL slot {slot_idx} bound to record {index}.");
+                }
+            });
+        }
+
+        // ---------- Snap tap (SOCD) ----------
+        ui.collapsing("Snap tap (SOCD)", |ui| {
+            let mut other = index;
+            let mut slot_idx = 0usize;
+            if let Some(layer) = self.layers.get(self.layer_id)
+                && let Some(rec) = layer.record(index)
+                && rec[0] == 0x94
+            {
+                other = rec[2] as usize;
+                slot_idx = rec[1] as usize;
+            }
+            ui.horizontal(|ui| {
+                ui.label("Paired record index");
+                ui.add(egui::DragValue::new(&mut other).range(0..=127));
+            });
+            ui.horizontal(|ui| {
+                ui.label("Slot / priority");
+                ui.add(egui::DragValue::new(&mut slot_idx).range(0..=127));
+            });
+            if ui.button("Bind SOCD pair").clicked() {
+                if let Some(layer) = self.layers.get_mut(self.layer_id) {
+                    layer.set_record(index, [0x94, slot_idx as u8, other as u8]);
+                    layer.set_record(other, [0x94, slot_idx as u8, index as u8]);
+                }
+                self.status = format!("SOCD pair bound: {index} ↔ {other}.");
+            }
+        });
+
+        // ---------- Dynamic keystroke (DKS) ----------
+        if self.dks.is_some() {
+            ui.collapsing("Dynamic keystroke (DKS)", |ui| {
+                let mut slot_idx = 0usize;
+                if let Some(layer) = self.layers.get(self.layer_id)
+                    && let Some(rec) = layer.record(index)
+                    && rec[0] == 0x90
+                {
+                    slot_idx = rec[1] as usize;
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Slot");
+                    ui.add(egui::DragValue::new(&mut slot_idx).range(0..=31));
+                });
+                let offset = slot_idx * 24;
+                let mut slot = crate::advanced::DksSlot::decode(&self.dks.as_ref().unwrap()[offset..offset + 24])
+                    .unwrap_or_else(crate::advanced::DksSlot::empty);
+                for i in 0..4 {
+                    ui.horizontal(|ui| {
+                        ui.label(format!("Point {}", i + 1));
+                        ui.add(egui::DragValue::new(&mut slot.points[i]).range(0..=100));
+                        ui.label("Action");
+                        let mut rec = slot.actions[i].unwrap_or(KeyRecord { key_type: 0xff, code1: 0, code2: 0 });
+                        record_editor(ui, &mut rec);
+                        slot.actions[i] = if rec.key_type == 0xff { None } else { Some(rec) };
+                    });
+                }
+                let mut bytes = self.dks.take().unwrap();
+                bytes[offset..offset + 24].copy_from_slice(&slot.encode());
+                self.dks = Some(bytes);
+                if ui.button("Bind to selected key").clicked() {
+                    if let Some(layer) = self.layers.get_mut(self.layer_id) {
+                        layer.set_record(index, [0x90, slot_idx as u8, 0]);
+                    }
+                    self.status = format!("DKS slot {slot_idx} bound to record {index}.");
+                }
+            });
+        }
+
+        ui.separator();
+        ui.label(
+            RichText::new(
+                "Custom Unicode symbols (superscript etc.) are not native HID keycodes on this firmware. Use the macro area (future) to type them via your OS Unicode input method.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+    }
+}
+
+/// Minimal editor for a 3-byte key record: type dropdown + two hex bytes.
+fn record_editor(ui: &mut egui::Ui, record: &mut KeyRecord) {
+    egui::ComboBox::from_id_salt(("rectype", record.code1, record.code2))
+        .selected_text(format!("0x{:02x}", record.key_type))
+        .show_ui(ui, |ui| {
+            for (id, name) in [
+                (0x10u8, "Keyboard"),
+                (0x30, "Media"),
+                (0x32, "Fn"),
+                (0xf0, "Vendor"),
+                (0xff, "Empty"),
+            ] {
+                ui.selectable_value(&mut record.key_type, id, format!("{name} (0x{id:02x})"));
+            }
+        });
+    ui.add(egui::DragValue::new(&mut record.code1).range(0..=255).prefix("c1 "));
+    ui.add(egui::DragValue::new(&mut record.code2).range(0..=255).prefix("c2 "));
 }
 
 impl eframe::App for MchoseApp {
@@ -939,7 +1221,8 @@ impl eframe::App for MchoseApp {
                 ui.label(&self.status);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let keys = self.layers.modified_count();
-                    let label = match (keys, self.func_dirty() || self.travel_dirty()) {
+                    let config_dirty = self.func_dirty() || self.travel_dirty() || self.advanced_dirty();
+                    let label = match (keys, config_dirty) {
                         (0, false) => "Clean".to_string(),
                         (keys, false) => format!("{keys} key change(s)"),
                         (keys, true) => format!("{keys} key change(s) + config"),
@@ -956,6 +1239,7 @@ impl eframe::App for MchoseApp {
                     Tab::Lighting => self.lighting_tab(ui),
                     Tab::Performance => self.performance_tab(ui),
                     Tab::Switches => self.switches_tab(ui),
+                    Tab::Advanced => self.advanced_tab(ui),
                 });
             });
         self.picker(ctx);
@@ -1001,6 +1285,26 @@ fn name_record(record: [u8; 3]) -> Option<String> {
             0x00e9 => "Volume +",
             0x00ea => "Volume -",
             _ => return Some(format!("Consumer 0x{usage:04x}")),
+        };
+        return Some(label.into());
+    }
+    // Advanced-key records for this firmware family.
+    match record[0] {
+        0x90 => return Some(format!("DKS slot {}", record[1])),
+        0x91 => return Some(format!("TGL slot {}", record[1])),
+        0x92 => return Some(format!("MT slot {} ({} ms)", record[1], record[2] as u16 * 10)),
+        0x93 => return Some("RS".into()),
+        0x94 => return Some(format!("SOCD ↔ {}", record[2])),
+        0x95 => return Some("LT".into()),
+        _ => {}
+    }
+    if record[0] == 0x32 {
+        let label = match record[1] {
+            0x00 => "Fn0",
+            0x01 => "Fn",
+            0x02 => "Mac Fn",
+            0x03 => "Fn3",
+            _ => return Some(format!("Fn{}", record[1])),
         };
         return Some(label.into());
     }

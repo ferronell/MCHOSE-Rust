@@ -10,6 +10,7 @@
 //!   re-anchored to end at the layer's last byte (vendor `_simpleFullSendCommand`).
 //! - Play/Pause = `[0x30, 0xcd, 0x00]` (type 0x30 media, consumer usage 0x00cd).
 
+use crate::advanced::{DKS_AREA_SIZE as DKS_AREA, MT_AREA_SIZE as MT_AREA, TGL_AREA_SIZE as TGL_AREA};
 use thiserror::Error;
 
 pub const REPORT_SIZE: usize = 64;
@@ -367,6 +368,30 @@ impl Ace68Hid {
             .position(|b| *b == 0)
             .unwrap_or(payload.len());
         Ok(String::from_utf8_lossy(&payload[..end]).into_owned())
+    }
+
+    pub fn read_tgl(&self, profile: u8) -> Result<Vec<u8>, Ace68Error> {
+        self.read_region(0xa6, profile as u16 * TGL_AREA as u16, TGL_AREA as u16)
+    }
+
+    pub fn write_tgl(&self, profile: u8, bytes: &[u8]) -> Result<(), Ace68Error> {
+        self.write_region(0xa7, profile as u16 * TGL_AREA as u16, bytes)
+    }
+
+    pub fn read_mt(&self, profile: u8) -> Result<Vec<u8>, Ace68Error> {
+        self.read_region(0xa4, profile as u16 * MT_AREA as u16, MT_AREA as u16)
+    }
+
+    pub fn write_mt(&self, profile: u8, bytes: &[u8]) -> Result<(), Ace68Error> {
+        self.write_region(0xa5, profile as u16 * MT_AREA as u16, bytes)
+    }
+
+    pub fn read_dks(&self, profile: u8) -> Result<Vec<u8>, Ace68Error> {
+        self.read_region(0xa2, profile as u16 * DKS_AREA as u16, DKS_AREA as u16)
+    }
+
+    pub fn write_dks(&self, profile: u8, bytes: &[u8]) -> Result<(), Ace68Error> {
+        self.write_region(0xa3, profile as u16 * DKS_AREA as u16, bytes)
     }
 
     pub fn read_layer(&self, layer_index: u8) -> Result<Vec<u8>, Ace68Error> {

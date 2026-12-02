@@ -25,11 +25,7 @@ pub struct FnKey {
 const fn k(label: &'static str, key_type: u8, code1: u8, code2: u8) -> FnKey {
     FnKey {
         label,
-        record: KeyRecord {
-            key_type,
-            code1,
-            code2,
-        },
+        record: KeyRecord { key_type, code1, code2 },
     }
 }
 
@@ -40,12 +36,7 @@ const fn kb(label: &'static str, usage: u8) -> FnKey {
 
 /// Consumer-page usage (media, shortcuts).
 const fn media(label: &'static str, usage: u16) -> FnKey {
-    k(
-        label,
-        WIRE_CONSUMER,
-        (usage & 0xff) as u8,
-        (usage >> 8) as u8,
-    )
+    k(label, WIRE_CONSUMER, (usage & 0xff) as u8, (usage >> 8) as u8)
 }
 
 /// Letters.
@@ -277,6 +268,7 @@ pub const SYSTEM: &[FnKey] = &[
     k("Lock Win", WIRE_SPECIAL, 0x02, 0x00),
     k("Win Layer", WIRE_SPECIAL, 0x04, 0x00),
     k("Mac Layer", WIRE_SPECIAL, 0x05, 0x00),
+    k("Fn", 0x32, 0x01, 0x00),
     k("Empty", WIRE_SPECIAL, 0xff, 0x00),
 ];
 

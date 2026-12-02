@@ -1,4 +1,5 @@
 pub mod ace68;
+pub mod advanced;
 pub mod app;
 pub mod device;
 pub mod func_config;

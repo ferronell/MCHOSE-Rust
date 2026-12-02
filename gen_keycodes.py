@@ -195,6 +195,7 @@ groups = [
          f"    k({esc('Lock Win')}, WIRE_SPECIAL, 0x{SPECIAL_IDS['LockWin']:02x}, 0x00),",
          f"    k({esc('Win Layer')}, WIRE_SPECIAL, 0x{SPECIAL_IDS['Win']:02x}, 0x00),",
          f"    k({esc('Mac Layer')}, WIRE_SPECIAL, 0x{SPECIAL_IDS['Mac']:02x}, 0x00),",
+         f"    k({esc('Fn')}, 0x32, 0x01, 0x00),",
          f"    k({esc('Empty')}, WIRE_SPECIAL, 0x{SPECIAL_IDS['Empty']:02x}, 0x00),",
      ]),
 ]
