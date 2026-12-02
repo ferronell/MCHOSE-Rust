@@ -4,15 +4,20 @@ An independent Rust implementation of the MCHOSE M HUB keyboard configurator.
 
 ## Status
 
-**Milestone 1 — protocol foundation, in progress.**
+**Milestone 1 — protocol foundation, hardware validation in progress.**
 
 Implemented and tested:
 - 63-byte packet framing with 56-byte payload chunks
-- Checksum validation
+- Vendor checksum seeded by the HID report ID (0 for ACE68 V2)
 - Keymap get/set command encoding (reports 131 and 3)
-- ACE68 V2 device identification (VID `0x3837`, PID `0x3024`, usage page `0xff00`)
+- ACE68 V2 device identification (VID `0x3837`, PID `0x3024`, config interface MI_01 with usage page 1 / usage 0)
 - Emulator with read/write keymap round-trip
 - Explicitly gated physical HID transport (`MCHOSE_ALLOW_PHYSICAL=1`)
+
+Hardware status:
+- Live board enumerates as "Ace 68 V2-III" with 7 HID collections
+- MI_01 exposes 64-byte input/output reports with no report IDs
+- Firmware query is implemented but has not yet returned a response while the elevated M HUB app is running
 
 Not yet implemented:
 - UI
