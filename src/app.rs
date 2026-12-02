@@ -92,8 +92,10 @@ pub struct MchoseApp {
     macros: Option<Vec<crate::macros::MacroSlot>>,
     macros_raw: Option<Vec<u8>>,
     macro_slot: usize,
-    macro_bind_target: u8,
     macro_name_buf: String,
+    caps_settings: crate::caps_chords::CapsSettings,
+    caps_target_usage: u8,
+    caps_macro_slot: u8,
     selected_key: Option<u8>,
     selected_index: Option<usize>,
     tab: Tab,
@@ -123,8 +125,10 @@ impl Default for MchoseApp {
             macros: None,
             macros_raw: None,
             macro_slot: 0,
-            macro_bind_target: 0x5e,
             macro_name_buf: String::new(),
+            caps_settings: crate::caps_chords::CapsSettings::load().unwrap_or_default(),
+            caps_target_usage: 0x5e,
+            caps_macro_slot: 0,
             selected_key: None,
             selected_index: None,
             tab: Tab::Keys,
@@ -139,6 +143,8 @@ impl Default for MchoseApp {
 impl MchoseApp {
     pub fn new() -> Self {
         let mut app = Self::default();
+        crate::caps_hook::start();
+        crate::caps_hook::update(app.caps_settings.clone());
         app.connect();
         app
     }
@@ -163,6 +169,7 @@ impl MchoseApp {
             return;
         };
         self.active_profile = hid.active_profile().unwrap_or(0);
+        crate::caps_hook::set_profile(self.active_profile);
         // Keep the layer selector on the profile that is actually in use.
         self.layer_id = LayerId::new(self.active_profile, self.layer_id.os, self.layer_id.kind);
 
@@ -250,6 +257,13 @@ impl MchoseApp {
         match hid.read_macros(self.active_profile) {
             Ok(raw) => match crate::macros::parse_area(&raw) {
                 Ok(slots) => {
+                    crate::caps_hook::set_macros(
+                        slots
+                            .iter()
+                            .enumerate()
+                            .map(|(i, slot)| (i as u8, slot.actions.clone()))
+                            .collect(),
+                    );
                     self.macros = Some(slots);
                     self.macros_raw = Some(raw);
                 }
@@ -347,12 +361,16 @@ impl MchoseApp {
             }
         }
 
-        self.status = if notes.is_empty() {
+        let result = if notes.is_empty() {
             "Nothing to apply — no changes.".into()
         } else {
             notes.join("; ")
         };
         self.reload_all();
+        // Reload overwrites status with its generic connection message, so the
+        // Apply result has to be restored afterwards. Hiding a macro write
+        // failure behind "Connected" was what made blank slots look saved.
+        self.status = result;
     }
 
     fn apply_layers(&mut self) -> Result<usize, String> {
@@ -500,6 +518,7 @@ impl MchoseApp {
         match hid.switch_profile(profile) {
             Ok(()) => {
                 self.active_profile = profile;
+                crate::caps_hook::set_profile(profile);
                 self.layer_id = LayerId::new(profile, self.layer_id.os, self.layer_id.kind);
                 self.reload_profile_config();
                 self.reload_travel();
@@ -1124,12 +1143,21 @@ impl MchoseApp {
                     ui.add(egui::DragValue::new(&mut slot_idx).range(0..=41));
                 });
                 let offset = slot_idx * 6;
-                let mut slot = crate::advanced::MtSlot::decode(&self.mt.as_ref().unwrap()[offset..offset + 6])
-                    .unwrap_or_else(|| crate::advanced::MtSlot {
-                        click: KeyRecord { key_type: 0x10, code1: 0, code2: 0x39 },
-                        down: KeyRecord { key_type: 0x32, code1: 0x01, code2: 0 },
-                        delay_ms: 200,
-                    });
+                let mut slot =
+                    crate::advanced::MtSlot::decode(&self.mt.as_ref().unwrap()[offset..offset + 6])
+                        .unwrap_or_else(|| crate::advanced::MtSlot {
+                            click: KeyRecord {
+                                key_type: 0x10,
+                                code1: 0,
+                                code2: 0x39,
+                            },
+                            down: KeyRecord {
+                                key_type: 0x32,
+                                code1: 0x01,
+                                code2: 0,
+                            },
+                            delay_ms: 200,
+                        });
                 ui.horizontal(|ui| {
                     ui.label("Tap key");
                     record_editor(ui, &mut slot.click);
@@ -1137,7 +1165,13 @@ impl MchoseApp {
                 ui.horizontal(|ui| {
                     ui.label("Hold key");
                     record_editor(ui, &mut slot.down);
-                    ui.label(RichText::new("0x21 = macro slot (c1+1), tap a normal key, hold plays the macro").small().color(Color32::GRAY));
+                    ui.label(
+                        RichText::new(
+                            "0x21 = macro slot (c1+1), tap a normal key, hold plays the macro",
+                        )
+                        .small()
+                        .color(Color32::GRAY),
+                    );
                 });
                 ui.horizontal(|ui| {
                     ui.label("Delay (ms)");
@@ -1170,10 +1204,16 @@ impl MchoseApp {
                     ui.add(egui::DragValue::new(&mut slot_idx).range(0..=41));
                 });
                 let offset = slot_idx * 3;
-                let mut slot = crate::advanced::TglSlot::decode(&self.tgl.as_ref().unwrap()[offset..offset + 3])
-                    .unwrap_or_else(|| crate::advanced::TglSlot {
-                        key: KeyRecord { key_type: 0x10, code1: 0, code2: 0x39 },
-                    });
+                let mut slot = crate::advanced::TglSlot::decode(
+                    &self.tgl.as_ref().unwrap()[offset..offset + 3],
+                )
+                .unwrap_or_else(|| crate::advanced::TglSlot {
+                    key: KeyRecord {
+                        key_type: 0x10,
+                        code1: 0,
+                        code2: 0x39,
+                    },
+                });
                 ui.horizontal(|ui| {
                     ui.label("Toggled key");
                     record_editor(ui, &mut slot.key);
@@ -1233,16 +1273,26 @@ impl MchoseApp {
                     ui.add(egui::DragValue::new(&mut slot_idx).range(0..=31));
                 });
                 let offset = slot_idx * 24;
-                let mut slot = crate::advanced::DksSlot::decode(&self.dks.as_ref().unwrap()[offset..offset + 24])
-                    .unwrap_or_else(crate::advanced::DksSlot::empty);
+                let mut slot = crate::advanced::DksSlot::decode(
+                    &self.dks.as_ref().unwrap()[offset..offset + 24],
+                )
+                .unwrap_or_else(crate::advanced::DksSlot::empty);
                 for i in 0..4 {
                     ui.horizontal(|ui| {
                         ui.label(format!("Point {}", i + 1));
                         ui.add(egui::DragValue::new(&mut slot.points[i]).range(0..=100));
                         ui.label("Action");
-                        let mut rec = slot.actions[i].unwrap_or(KeyRecord { key_type: 0xff, code1: 0, code2: 0 });
+                        let mut rec = slot.actions[i].unwrap_or(KeyRecord {
+                            key_type: 0xff,
+                            code1: 0,
+                            code2: 0,
+                        });
                         record_editor(ui, &mut rec);
-                        slot.actions[i] = if rec.key_type == 0xff { None } else { Some(rec) };
+                        slot.actions[i] = if rec.key_type == 0xff {
+                            None
+                        } else {
+                            Some(rec)
+                        };
                     });
                 }
                 let mut bytes = self.dks.take().unwrap();
@@ -1257,60 +1307,9 @@ impl MchoseApp {
             });
         }
 
-        // ---------- Caps-held layer (Caps + O → Numpad 6) ----------
-        ui.collapsing("Caps + key (custom modifier)", |ui| {
-            let caps_index = crate::models::ace68_v2::by_hid_usage(0x39).map(|key| key.position)
-                .and_then(crate::models::ace68_v2::key_index);
-            let caps_record = caps_index.and_then(|i| self.layers.get(self.layer_id)?.record(i));
-            match caps_record {
-                Some([0x92, slot, delay]) => {
-                    ui.label(format!(
-                        "CapsLock is hold/tap MT slot {slot}: tap = CapsLock, hold = Fn, delay {} ms. Holding Caps already opens the Fn layer.",
-                        delay as u16 * 10
-                    ));
-                }
-                _ => {
-                    ui.label(
-                        "CapsLock is not currently a tap-Caps/hold-Fn key. Enable Hold/tap on CapsLock with tap = Caps and hold = Fn first.",
-                    );
-                }
-            }
-            ui.label(
-                RichText::new("With that in place, a key's Fn-layer record is what Caps + key produces. Fn + key is unchanged.")
-                    .small()
-                    .color(Color32::GRAY),
-            );
-            let fn_id = LayerId::new(self.layer_id.profile, self.layer_id.os, 1);
-            let current_fn = self.layers.get(fn_id).and_then(|layer| layer.record(index));
-            ui.horizontal(|ui| {
-                ui.label(format!("Selected key's Fn-layer record: {}", current_fn.map(name_record).flatten().unwrap_or_else(|| "unknown".into())));
-            });
-            ui.horizontal(|ui| {
-                ui.label("Set it to");
-                key_usage_picker(ui, "caps_fn_usage", &mut self.macro_bind_target);
-                if ui.button("Bind on Caps/Fn layer").clicked() {
-                    let usage = self.macro_bind_target;
-                    if let Some(layer) = self.layers.get_mut(fn_id) {
-                        layer.set_record(index, [0x10, 0, usage]);
-                        self.status = format!(
-                            "Caps + record {index} now sends {} (Fn-layer record). Apply to write.",
-                            keycodes::label_for(KeyRecord::basic(usage, 0)).unwrap_or("custom")
-                        );
-                    }
-                }
-                if ui.button("Num 6 on O (example)").clicked() {
-                    let o_index = crate::models::ace68_v2::by_hid_usage(18)
-                        .and_then(|key| crate::models::ace68_v2::key_index(key.position));
-                    if let Some(o_index) = o_index
-                        && let Some(layer) = self.layers.get_mut(fn_id)
-                    {
-                        layer.set_record(o_index, [0x10, 0, 0x5e]);
-                        self.status = format!(
-                            "Caps + O = Numpad 6 (Fn-layer record {o_index} = 10 00 5e). Apply to write."
-                        );
-                    }
-                }
-            });
+        // ---------- Caps chords (independent of Fn) ----------
+        ui.collapsing("Caps + key (independent chords)", |ui| {
+            self.caps_chords_section(ui, index);
         });
 
         ui.separator();
@@ -1323,10 +1322,163 @@ impl MchoseApp {
         );
     }
 
+    /// Caps chord editor. Deliberately honest about being software-assisted:
+    /// the board has no third layer, so Caps is set to a plain Caps key and the
+    /// app supplies the chord output. Fn-layer records are never touched here.
+    fn caps_chords_section(&mut self, ui: &mut egui::Ui, index: usize) {
+        use crate::caps_chords::{CAPS_USAGE, ChordOutput, caps_record, is_stock_caps_mt};
+
+        ui.label(
+            RichText::new(
+                "Caps tap = CapsLock. Caps + key = your chosen output, independent of Fn. Requires mchose-ui.exe running.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        match crate::caps_hook::status() {
+            crate::caps_hook::HookStatus::Running => {}
+            crate::caps_hook::HookStatus::InstallFailed => {
+                ui.label(
+                    RichText::new("Keyboard hook could not be installed — chords are inactive.")
+                        .color(Color32::from_rgb(0xe0, 0x6c, 0x6c)),
+                );
+            }
+            crate::caps_hook::HookStatus::Starting => {
+                ui.label(
+                    RichText::new("Keyboard hook is starting…")
+                        .small()
+                        .color(Color32::GRAY),
+                );
+            }
+        }
+
+        let caps_index = crate::models::ace68_v2::by_hid_usage(CAPS_USAGE.into())
+            .and_then(|key| crate::models::ace68_v2::key_index(key.position));
+        let caps_rec = caps_index.and_then(|i| self.layers.get(self.layer_id)?.record(i));
+        if caps_rec.is_some_and(is_stock_caps_mt) {
+            ui.label(
+                RichText::new(
+                    "Caps is still the stock tap-Caps/hold-Fn key. Convert it to a plain Caps key or the board will send F1/F2 before the app can tell Caps+1 apart from Fn+1.",
+                )
+                .small()
+                .color(Color32::from_rgb(0xd0, 0xa0, 0x4a)),
+            );
+            if ui
+                .button("Convert Caps to plain CapsLock (required)")
+                .clicked()
+            {
+                let record = caps_record().to_bytes();
+                if let Some(i) = caps_index
+                    && let Some(layer) = self.layers.get_mut(self.layer_id)
+                {
+                    layer.set_record(i, record);
+                    self.status = "Caps is now a plain CapsLock key. Apply to write; the hook takes over chords.".into();
+                }
+            }
+        } else {
+            ui.label(
+                RichText::new("Caps is a plain CapsLock key — the hook can own chords.")
+                    .small()
+                    .color(Color32::GRAY),
+            );
+        }
+
+        let Some(key) = crate::models::ace68_v2::KEYS
+            .iter()
+            .find(|k| crate::models::ace68_v2::key_index(k.position) == Some(index))
+        else {
+            ui.label("Selected position has no firmware record.");
+            return;
+        };
+        let usage = key.hid_usage as u8;
+        if usage == CAPS_USAGE {
+            ui.label("Caps itself cannot be a chord target.");
+            return;
+        }
+
+        let profile = self.active_profile;
+        let current = self.caps_settings.output(profile, usage);
+        ui.horizontal(|ui| {
+            ui.label(format!("Caps + {} sends", key.name));
+            ui.label(
+                RichText::new(
+                    current
+                        .map(ChordOutput::label)
+                        .unwrap_or_else(|| "nothing (normal key)".into()),
+                )
+                .color(if current.is_some() {
+                    ACCENT
+                } else {
+                    Color32::GRAY
+                }),
+            );
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Key output");
+            key_usage_picker(ui, "caps_target_usage", &mut self.caps_target_usage);
+            if ui.button("Set key chord").clicked() {
+                self.caps_settings.set_output(
+                    profile,
+                    usage,
+                    Some(ChordOutput::Key(self.caps_target_usage)),
+                );
+                self.save_caps_settings();
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("Macro slot");
+            ui.add(
+                egui::DragValue::new(&mut self.caps_macro_slot)
+                    .range(0..=15)
+                    .prefix("#")
+                    .custom_formatter(|n, _| format!("{}", n as u8 + 1)),
+            );
+            if ui.button("Set macro chord").clicked() {
+                self.caps_settings.set_output(
+                    profile,
+                    usage,
+                    Some(ChordOutput::Macro(self.caps_macro_slot)),
+                );
+                self.save_caps_settings();
+            }
+            if current.is_some() && ui.button("Clear").clicked() {
+                self.caps_settings.set_output(profile, usage, None);
+                self.save_caps_settings();
+            }
+        });
+
+        let bindings = self.caps_settings.bindings(profile);
+        if !bindings.is_empty() {
+            ui.separator();
+            ui.label(
+                RichText::new(format!("Profile {} chords", profile + 1))
+                    .small()
+                    .color(Color32::GRAY),
+            );
+            for (usage, output) in bindings {
+                ui.horizontal(|ui| {
+                    let name = keycodes::label_for(KeyRecord::basic(usage, 0)).unwrap_or("?");
+                    ui.label(format!("Caps + {name} → {}", output.label()));
+                });
+            }
+        }
+    }
+
+    fn save_caps_settings(&mut self) {
+        match self.caps_settings.save() {
+            Ok(()) => {
+                crate::caps_hook::update(self.caps_settings.clone());
+                self.status = "Caps chords saved (app must stay running). Fn is unchanged.".into();
+            }
+            Err(error) => self.status = format!("Could not save Caps chords: {error}"),
+        }
+    }
+
     // ---------- Macros ----------
 
     fn macros_tab(&mut self, ui: &mut egui::Ui) {
-        use crate::macros::{MacroAction, MacroKind, MACRO_SLOT_COUNT};
+        use crate::macros::{MACRO_SLOT_COUNT, MacroAction, MacroKind};
 
         ui.heading("Onboard macros");
         ui.label(
@@ -1366,20 +1518,23 @@ impl MchoseApp {
             let slots = self.macros.as_mut().unwrap();
             let slot = &mut slots[slot_index];
 
-            egui::Grid::new("macro_header").num_columns(2).show(ui, |ui| {
-                ui.label("Name");
-                ui.text_edit_singleline(&mut slot.name);
-                ui.end_row();
-                ui.label("Playback");
-                egui::ComboBox::from_id_salt("macro_kind")
-                    .selected_text(slot.kind.label())
-                    .show_ui(ui, |ui| {
-                        for kind in [MacroKind::OneShot, MacroKind::HoldLoop, MacroKind::Toggle] {
-                            ui.selectable_value(&mut slot.kind, kind, kind.label());
-                        }
-                    });
-                ui.end_row();
-            });
+            egui::Grid::new("macro_header")
+                .num_columns(2)
+                .show(ui, |ui| {
+                    ui.label("Name");
+                    ui.text_edit_singleline(&mut slot.name);
+                    ui.end_row();
+                    ui.label("Playback");
+                    egui::ComboBox::from_id_salt("macro_kind")
+                        .selected_text(slot.kind.label())
+                        .show_ui(ui, |ui| {
+                            for kind in [MacroKind::OneShot, MacroKind::HoldLoop, MacroKind::Toggle]
+                            {
+                                ui.selectable_value(&mut slot.kind, kind, kind.label());
+                            }
+                        });
+                    ui.end_row();
+                });
             ui.label(
                 RichText::new("Repeat/toggle is for a directly bound macro key; as a hold/tap action use Play once.")
                     .small()
@@ -1390,13 +1545,23 @@ impl MchoseApp {
             ui.horizontal(|ui| {
                 ui.label("Steps");
                 if ui.button("+ Key").clicked() {
-                    slot.actions.push(MacroAction::Key { usage: 4, modifiers: 0, down: true });
+                    slot.actions.push(MacroAction::Key {
+                        usage: 4,
+                        modifiers: 0,
+                        down: true,
+                    });
                 }
                 if ui.button("+ Modifier").clicked() {
-                    slot.actions.push(MacroAction::Modifier { usage: 224, down: true });
+                    slot.actions.push(MacroAction::Modifier {
+                        usage: 224,
+                        down: true,
+                    });
                 }
                 if ui.button("+ Mouse").clicked() {
-                    slot.actions.push(MacroAction::Mouse { button: 1, down: true });
+                    slot.actions.push(MacroAction::Mouse {
+                        button: 1,
+                        down: true,
+                    });
                 }
                 if ui.button("+ Delay").clicked() {
                     slot.actions.push(MacroAction::Delay(50));
@@ -1409,61 +1574,67 @@ impl MchoseApp {
             let mut remove: Option<usize> = None;
             let mut swap: Option<(usize, usize)> = None;
             let action_count = slot.actions.len();
-            egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
-                for (i, action) in slot.actions.iter_mut().enumerate() {
-                    ui.horizontal(|ui| {
-                        ui.label(format!("{i:02}"));
-                        match action {
-                            MacroAction::Key { usage, down, .. } => {
-                                egui::ComboBox::from_id_salt(("mk_dir", i))
-                                    .selected_text(if *down { "press" } else { "release" })
-                                    .show_ui(ui, |ui| {
-                                        ui.selectable_value(down, true, "press");
-                                        ui.selectable_value(down, false, "release");
-                                    });
-                                key_usage_picker(ui, ("mk_usage", i), usage);
+            egui::ScrollArea::vertical()
+                .max_height(240.0)
+                .show(ui, |ui| {
+                    for (i, action) in slot.actions.iter_mut().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.label(format!("{i:02}"));
+                            match action {
+                                MacroAction::Key { usage, down, .. } => {
+                                    egui::ComboBox::from_id_salt(("mk_dir", i))
+                                        .selected_text(if *down { "press" } else { "release" })
+                                        .show_ui(ui, |ui| {
+                                            ui.selectable_value(down, true, "press");
+                                            ui.selectable_value(down, false, "release");
+                                        });
+                                    key_usage_picker(ui, ("mk_usage", i), usage);
+                                }
+                                MacroAction::Modifier { usage, down } => {
+                                    egui::ComboBox::from_id_salt(("mm_dir", i))
+                                        .selected_text(if *down { "press" } else { "release" })
+                                        .show_ui(ui, |ui| {
+                                            ui.selectable_value(down, true, "press");
+                                            ui.selectable_value(down, false, "release");
+                                        });
+                                    egui::ComboBox::from_id_salt(("mm_mod", i))
+                                        .selected_text(modifier_name(*usage))
+                                        .show_ui(ui, |ui| {
+                                            for u in 224..=231u8 {
+                                                ui.selectable_value(usage, u, modifier_name(u));
+                                            }
+                                        });
+                                }
+                                MacroAction::Mouse { button, down } => {
+                                    egui::ComboBox::from_id_salt(("mb_dir", i))
+                                        .selected_text(if *down { "press" } else { "release" })
+                                        .show_ui(ui, |ui| {
+                                            ui.selectable_value(down, true, "press");
+                                            ui.selectable_value(down, false, "release");
+                                        });
+                                    ui.add(
+                                        egui::DragValue::new(button)
+                                            .range(1..=16)
+                                            .prefix("button "),
+                                    );
+                                }
+                                MacroAction::Delay(ms) => {
+                                    ui.label("wait");
+                                    ui.add(egui::DragValue::new(ms).range(5..=65535).suffix(" ms"));
+                                }
                             }
-                            MacroAction::Modifier { usage, down } => {
-                                egui::ComboBox::from_id_salt(("mm_dir", i))
-                                    .selected_text(if *down { "press" } else { "release" })
-                                    .show_ui(ui, |ui| {
-                                        ui.selectable_value(down, true, "press");
-                                        ui.selectable_value(down, false, "release");
-                                    });
-                                egui::ComboBox::from_id_salt(("mm_mod", i))
-                                    .selected_text(modifier_name(*usage))
-                                    .show_ui(ui, |ui| {
-                                        for u in 224..=231u8 {
-                                            ui.selectable_value(usage, u, modifier_name(u));
-                                        }
-                                    });
+                            if i > 0 && ui.small_button("↑").clicked() {
+                                swap = Some((i, i - 1));
                             }
-                            MacroAction::Mouse { button, down } => {
-                                egui::ComboBox::from_id_salt(("mb_dir", i))
-                                    .selected_text(if *down { "press" } else { "release" })
-                                    .show_ui(ui, |ui| {
-                                        ui.selectable_value(down, true, "press");
-                                        ui.selectable_value(down, false, "release");
-                                    });
-                                ui.add(egui::DragValue::new(button).range(1..=16).prefix("button "));
+                            if i + 1 < action_count && ui.small_button("↓").clicked() {
+                                swap = Some((i, i + 1));
                             }
-                            MacroAction::Delay(ms) => {
-                                ui.label("wait");
-                                ui.add(egui::DragValue::new(ms).range(5..=65535).suffix(" ms"));
+                            if ui.small_button("✕").clicked() {
+                                remove = Some(i);
                             }
-                        }
-                        if i > 0 && ui.small_button("↑").clicked() {
-                            swap = Some((i, i - 1));
-                        }
-                        if i + 1 < action_count && ui.small_button("↓").clicked() {
-                            swap = Some((i, i + 1));
-                        }
-                        if ui.small_button("✕").clicked() {
-                            remove = Some(i);
-                        }
-                    });
-                }
-            });
+                        });
+                    }
+                });
             if let Some(i) = remove {
                 slot.actions.remove(i);
             }
@@ -1485,6 +1656,14 @@ impl MchoseApp {
 
             ui.separator();
             ui.horizontal(|ui| {
+                if ui.button("Save macro").clicked() {
+                    self.save_macro_slot(slot_index, false);
+                }
+                if ui.button("Save + bind to selected key").clicked() {
+                    self.save_macro_slot(slot_index, true);
+                }
+            });
+            ui.horizontal(|ui| {
                 if ui.button("Bind macro to selected key").clicked() {
                     bind_plain = true;
                 }
@@ -1503,7 +1682,10 @@ impl MchoseApp {
             if let Some(index) = self.selected_index {
                 let kind = self.macros.as_ref().unwrap()[slot_index].kind;
                 if let Some(layer) = self.layers.get_mut(self.layer_id) {
-                    layer.set_record(index, [crate::macros::KEY_TYPE_MACRO, slot_index as u8, kind as u8]);
+                    layer.set_record(
+                        index,
+                        [crate::macros::KEY_TYPE_MACRO, slot_index as u8, kind as u8],
+                    );
                 }
                 self.status = format!(
                     "Record {index} now plays macro {} ({}). Apply to write.",
@@ -1541,6 +1723,35 @@ impl MchoseApp {
         });
     }
 
+    /// Save a macro slot through the same verified Apply path as the top bar.
+    /// Optionally bind it first, because the firmware only commits a macro body
+    /// once the slot is referenced by a key.
+    fn save_macro_slot(&mut self, slot_index: usize, bind: bool) {
+        if bind {
+            let Some(index) = self.selected_index else {
+                self.status =
+                    "Pick a key on the Keys tab first, or use Save macro without binding.".into();
+                return;
+            };
+            let kind = self
+                .macros
+                .as_ref()
+                .map(|slots| slots[slot_index].kind)
+                .unwrap_or_default();
+            if let Some(layer) = self.layers.get_mut(self.layer_id) {
+                layer.set_record(
+                    index,
+                    [crate::macros::KEY_TYPE_MACRO, slot_index as u8, kind as u8],
+                );
+            }
+        }
+        if self.macros_dirty() || self.layers.any_dirty() || self.advanced_dirty() {
+            self.apply_all();
+        } else {
+            self.status = "Nothing changed to save.".into();
+        }
+    }
+
     /// Put `[0x21, macro, kind]` into an MT slot's hold action and point the
     /// selected key at that slot. The tap action and delay are left as they
     /// are (edit them on the Advanced tab).
@@ -1549,7 +1760,10 @@ impl MchoseApp {
             self.status = "No MT data loaded.".into();
             return;
         };
-        let current = self.layers.get(self.layer_id).and_then(|layer| layer.record(index));
+        let current = self
+            .layers
+            .get(self.layer_id)
+            .and_then(|layer| layer.record(index));
         let slot_idx = match current {
             Some([0x92, slot, _]) => slot as usize,
             _ => (0..crate::advanced::MT_SLOT_COUNT)
@@ -1560,16 +1774,30 @@ impl MchoseApp {
                 .unwrap_or(1),
         };
         let offset = slot_idx * 6;
-        let mut slot = crate::advanced::MtSlot::decode(&mt[offset..offset + 6]).unwrap_or(crate::advanced::MtSlot {
-            click: KeyRecord { key_type: 0x10, code1: 0, code2: 0x39 },
-            down: KeyRecord { key_type: 0x32, code1: 1, code2: 0 },
-            delay_ms: 150,
-        });
+        let mut slot = crate::advanced::MtSlot::decode(&mt[offset..offset + 6]).unwrap_or(
+            crate::advanced::MtSlot {
+                click: KeyRecord {
+                    key_type: 0x10,
+                    code1: 0,
+                    code2: 0x39,
+                },
+                down: KeyRecord {
+                    key_type: 0x32,
+                    code1: 1,
+                    code2: 0,
+                },
+                delay_ms: 150,
+            },
+        );
         // Keep the existing tap action; if it is empty, fall back to the key's
         // physical default so a hold/tap binding never loses the plain key.
         if slot.click.key_type == 0 || slot.click.key_type == 0xff {
             let usage = current.map(|rec| rec[2]).unwrap_or(0x39);
-            slot.click = KeyRecord { key_type: 0x10, code1: 0, code2: usage };
+            slot.click = KeyRecord {
+                key_type: 0x10,
+                code1: 0,
+                code2: usage,
+            };
         }
         slot.down = crate::macros::macro_record(macro_slot, crate::macros::MacroKind::OneShot);
         mt[offset..offset + 6].copy_from_slice(&slot.encode());
@@ -1586,10 +1814,12 @@ impl MchoseApp {
 
 /// Label for a HID modifier usage (224..=231).
 fn modifier_name(usage: u8) -> &'static str {
-    ["LCtrl", "LShift", "LAlt", "LWin", "RCtrl", "RShift", "RAlt", "RWin"]
-        .get(usage.wrapping_sub(224) as usize)
-        .copied()
-        .unwrap_or("Mod")
+    [
+        "LCtrl", "LShift", "LAlt", "LWin", "RCtrl", "RShift", "RAlt", "RWin",
+    ]
+    .get(usage.wrapping_sub(224) as usize)
+    .copied()
+    .unwrap_or("Mod")
 }
 
 /// Searchable dropdown of every keyboard-page usage the macro editor offers.
@@ -1622,14 +1852,30 @@ fn text_to_actions(text: &str) -> Vec<crate::macros::MacroAction> {
     use crate::macros::MacroAction;
     let mut out = Vec::new();
     for ch in text.chars() {
-        let Some((usage, shift)) = char_to_usage(ch) else { continue };
+        let Some((usage, shift)) = char_to_usage(ch) else {
+            continue;
+        };
         if shift {
-            out.push(MacroAction::Modifier { usage: 225, down: true });
+            out.push(MacroAction::Modifier {
+                usage: 225,
+                down: true,
+            });
         }
-        out.push(MacroAction::Key { usage, modifiers: 0, down: true });
-        out.push(MacroAction::Key { usage, modifiers: 0, down: false });
+        out.push(MacroAction::Key {
+            usage,
+            modifiers: 0,
+            down: true,
+        });
+        out.push(MacroAction::Key {
+            usage,
+            modifiers: 0,
+            down: false,
+        });
         if shift {
-            out.push(MacroAction::Modifier { usage: 225, down: false });
+            out.push(MacroAction::Modifier {
+                usage: 225,
+                down: false,
+            });
         }
     }
     out
@@ -1690,7 +1936,10 @@ fn record_editor(ui: &mut egui::Ui, record: &mut KeyRecord) {
             for (id, name) in [
                 (0x10u8, "Keyboard"),
                 (0x30, "Media"),
-                (0x21, "Macro (c1 = slot 1-16, c2 = 0 once / 1 held / 2 toggle)"),
+                (
+                    0x21,
+                    "Macro (c1 = slot 1-16, c2 = 0 once / 1 held / 2 toggle)",
+                ),
                 (0x32, "Fn"),
                 (0xf0, "Vendor"),
                 (0xff, "Empty"),
@@ -1698,8 +1947,16 @@ fn record_editor(ui: &mut egui::Ui, record: &mut KeyRecord) {
                 ui.selectable_value(&mut record.key_type, id, format!("{name} (0x{id:02x})"));
             }
         });
-    ui.add(egui::DragValue::new(&mut record.code1).range(0..=255).prefix("c1 "));
-    ui.add(egui::DragValue::new(&mut record.code2).range(0..=255).prefix("c2 "));
+    ui.add(
+        egui::DragValue::new(&mut record.code1)
+            .range(0..=255)
+            .prefix("c1 "),
+    );
+    ui.add(
+        egui::DragValue::new(&mut record.code2)
+            .range(0..=255)
+            .prefix("c2 "),
+    );
 }
 
 impl eframe::App for MchoseApp {
@@ -1789,7 +2046,13 @@ fn name_record(record: [u8; 3]) -> Option<String> {
     match record[0] {
         0x90 => return Some(format!("DKS slot {}", record[1])),
         0x91 => return Some(format!("TGL slot {}", record[1])),
-        0x92 => return Some(format!("MT slot {} ({} ms)", record[1], record[2] as u16 * 10)),
+        0x92 => {
+            return Some(format!(
+                "MT slot {} ({} ms)",
+                record[1],
+                record[2] as u16 * 10
+            ));
+        }
         0x93 => return Some("RS".into()),
         0x94 => return Some(format!("SOCD ↔ {}", record[2])),
         0x95 => return Some("LT".into()),

@@ -10,7 +10,9 @@
 //!   re-anchored to end at the layer's last byte (vendor `_simpleFullSendCommand`).
 //! - Play/Pause = `[0x30, 0xcd, 0x00]` (type 0x30 media, consumer usage 0x00cd).
 
-use crate::advanced::{DKS_AREA_SIZE as DKS_AREA, MT_AREA_SIZE as MT_AREA, TGL_AREA_SIZE as TGL_AREA};
+use crate::advanced::{
+    DKS_AREA_SIZE as DKS_AREA, MT_AREA_SIZE as MT_AREA, TGL_AREA_SIZE as TGL_AREA,
+};
 use thiserror::Error;
 
 pub const REPORT_SIZE: usize = 64;
@@ -332,6 +334,33 @@ impl Ace68Hid {
         Ok(out)
     }
 
+    /// Send a write and consume its acknowledgement. Writes really do get an
+    /// `0xAA` reply with the same command/offset; leaving it queued makes the
+    /// next read or write see the previous command's acknowledgement, which is
+    /// how a macro write could look committed while its body was still blank.
+    fn send_checked(&self, packet: [u8; REPORT_SIZE]) -> Result<(), Ace68Error> {
+        self.send_only(packet)?;
+        let command = packet[1];
+        let offset = u16::from_le_bytes([packet[5], packet[6]]);
+        for _ in 0..20 {
+            let mut response = [0u8; REPORT_SIZE];
+            let read = self
+                .device
+                .read_timeout(&mut response, 500)
+                .map_err(|e| Ace68Error::Hid(e.to_string()))?;
+            if read == 0 {
+                continue;
+            }
+            if response[0] == 0xaa
+                && response[1] == command
+                && u16::from_le_bytes([response[5], response[6]]) == offset
+            {
+                return Ok(());
+            }
+        }
+        Err(Ace68Error::Timeout)
+    }
+
     /// Write `payload` to any region with `command`, chunked at 56 bytes
     /// (mirrors the vendor channel's `_simpleSendCommand` / `_simpleFullSendCommand`).
     pub fn write_region(&self, command: u8, offset: u16, payload: &[u8]) -> Result<(), Ace68Error> {
@@ -349,7 +378,7 @@ impl Ace68Hid {
             packet[5..7].copy_from_slice(&(offset + done as u16).to_le_bytes());
             packet[8..8 + chunk.len()].copy_from_slice(chunk);
             packet[3] = packet[4..].iter().fold(0u8, |sum, b| sum.wrapping_add(*b));
-            self.send_only(packet)?;
+            self.send_checked(packet)?;
             done = end;
             std::thread::sleep(std::time::Duration::from_millis(4));
         }
@@ -548,7 +577,7 @@ impl Ace68Hid {
         }
         let window = Ace68Codec::keymap_write_window(layer_index, &layer, key_index)?;
         let offset = u16::from_le_bytes([window[5], window[6]]);
-        self.send_only(window)?;
+        self.send_checked(window)?;
         // The firmware needs a moment to commit before the area reads back.
         std::thread::sleep(std::time::Duration::from_millis(300));
         let readback = self.read_layer(layer_index)?;
