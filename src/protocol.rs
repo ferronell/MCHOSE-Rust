@@ -126,6 +126,16 @@ impl PacketCodec {
         Ok(payload)
     }
 
+    /// Encode the UUID query. The vendor implementation overrides
+    /// the payload length to 6 and writes the marker 108 into the checksum
+    /// slot instead of the normal CRC.
+    pub fn encode_uuid_query(self) -> Result<Vec<Vec<u8>>, ProtocolError> {
+        let mut packets = self.encode(130, 1, &[])?;
+        packets[0][5] = 6;
+        packets[0][CHECKSUM_INDEX] = 108;
+        Ok(packets)
+    }
+
     /// Encode the firmware-version query. The vendor implementation overrides
     /// the payload length to 6 and writes the marker 107 into the checksum
     /// slot instead of the normal CRC.

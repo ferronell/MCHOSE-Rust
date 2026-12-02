@@ -99,6 +99,20 @@ impl<T: Transport> KeyboardClient<T> {
             .ok_or_else(|| KeymapError::Transport("empty version response".into()))
     }
 
+    /// Query the device UUID. This must be called before other commands
+    /// as part of the vendor's connection handshake.
+    pub fn uuid(&mut self) -> Result<Vec<u8>, KeymapError> {
+        let packets = self.codec.packets.encode_uuid_query()?;
+        let responses = self
+            .transport
+            .exchange(packets)
+            .map_err(|error| KeymapError::Transport(error.to_string()))?;
+        responses
+            .first()
+            .map(|packet| packet[6..6 + packet[5] as usize].to_vec())
+            .ok_or_else(|| KeymapError::Transport("empty UUID response".into()))
+    }
+
     pub fn write_keymap(
         &mut self,
         position: u8,

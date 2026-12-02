@@ -1,0 +1,2320 @@
+[
+ {
+  "name": "Empty",
+  "type": 255,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "EMPTY",
+    "keycode": "KC_EMPTY",
+    "label": "",
+    "icon": "",
+    "langKey": "",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "Disabled",
+  "type": 243,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "FORBID",
+    "keycode": "KC_Forbid",
+    "label": "",
+    "icon": "icon-disable_char1",
+    "langKey": "word.forbid",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "Mouse",
+  "type": 0,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "MouseButton0",
+    "keycode": "KC_MOUSE_BUTTON_0",
+    "webCode": "MouseButton0",
+    "label": "",
+    "icon": "icon-a-mouseleftclick_char",
+    "langKey": "keyboard.left",
+    "value": 1
+   },
+   {
+    "name": "MouseButton2",
+    "keycode": "KC_MOUSE_BUTTON_2",
+    "webCode": "MouseButton2",
+    "label": "",
+    "icon": "icon-a-mouserightclick_char",
+    "langKey": "keyboard.right",
+    "value": 2
+   },
+   {
+    "name": "MouseButton1",
+    "keycode": "KC_MOUSE_BUTTON_1",
+    "webCode": "MouseButton1",
+    "label": "",
+    "icon": "icon-a-mousemidclick_char",
+    "langKey": "keyboard.mid",
+    "value": 4
+   },
+   {
+    "name": "MouseButton4",
+    "keycode": "KC_MOUSE_BUTTON_4",
+    "webCode": "MouseButton4",
+    "label": "",
+    "icon": "icon-a-mouseforward_char",
+    "langKey": "keyboard.mForward",
+    "value": 16
+   },
+   {
+    "name": "MouseButton3",
+    "keycode": "KC_MOUSE_BUTTON_3",
+    "webCode": "MouseButton3",
+    "label": "",
+    "icon": "icon-a-mouseback_char",
+    "langKey": "keyboard.mRetreat",
+    "value": 8
+   }
+  ]
+ },
+ {
+  "name": "MouseDPI",
+  "type": 1,
+  "payload": 4,
+  "codes": []
+ },
+ {
+  "name": "MouseReportRate",
+  "type": 2,
+  "payload": 1,
+  "codes": []
+ },
+ {
+  "name": "MouseHeat",
+  "type": 3,
+  "payload": 2,
+  "codes": []
+ },
+ {
+  "name": "MouseJuji",
+  "type": 4,
+  "payload": 2,
+  "codes": []
+ },
+ {
+  "name": "MouseMainWheel",
+  "type": 5,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "WheelForward",
+    "keycode": "KC_MOUSE_WHEEL_FORWARD",
+    "webCode": "MouseWheelForward",
+    "label": "",
+    "icon": "icon-a-scrollup_char",
+    "langKey": "keyboard.scrollUp",
+    "value": 0
+   },
+   {
+    "name": "WheelBackward",
+    "keycode": "KC_MOUSE_WHEEL_BACKWARD",
+    "webCode": "MouseWheelBackward",
+    "label": "",
+    "icon": "icon-a-scrolldown_char",
+    "langKey": "keyboard.scrollDown",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "MouseSideWheel",
+  "type": 6,
+  "payload": 1,
+  "codes": []
+ },
+ {
+  "name": "KeyboardNormal",
+  "type": 17,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "A",
+    "keycode": "KC_A",
+    "webCode": "KeyA",
+    "label": "A",
+    "icon": "",
+    "langKey": "",
+    "value": 4
+   },
+   {
+    "name": "B",
+    "keycode": "KC_B",
+    "webCode": "KeyB",
+    "label": "B",
+    "icon": "",
+    "langKey": "",
+    "value": 5
+   },
+   {
+    "name": "C",
+    "keycode": "KC_C",
+    "webCode": "KeyC",
+    "label": "C",
+    "icon": "",
+    "langKey": "",
+    "value": 6
+   },
+   {
+    "name": "D",
+    "keycode": "KC_D",
+    "webCode": "KeyD",
+    "label": "D",
+    "icon": "",
+    "langKey": "",
+    "value": 7
+   },
+   {
+    "name": "E",
+    "keycode": "KC_E",
+    "webCode": "KeyE",
+    "label": "E",
+    "icon": "",
+    "langKey": "",
+    "value": 8
+   },
+   {
+    "name": "F",
+    "keycode": "KC_F",
+    "webCode": "KeyF",
+    "label": "F",
+    "icon": "",
+    "langKey": "",
+    "value": 9
+   },
+   {
+    "name": "G",
+    "keycode": "KC_G",
+    "webCode": "KeyG",
+    "label": "G",
+    "icon": "",
+    "langKey": "",
+    "value": 10
+   },
+   {
+    "name": "H",
+    "keycode": "KC_H",
+    "webCode": "KeyH",
+    "label": "H",
+    "icon": "",
+    "langKey": "",
+    "value": 11
+   },
+   {
+    "name": "I",
+    "keycode": "KC_I",
+    "webCode": "KeyI",
+    "label": "I",
+    "icon": "",
+    "langKey": "",
+    "value": 12
+   },
+   {
+    "name": "J",
+    "keycode": "KC_J",
+    "webCode": "KeyJ",
+    "label": "J",
+    "icon": "",
+    "langKey": "",
+    "value": 13
+   },
+   {
+    "name": "K",
+    "keycode": "KC_K",
+    "webCode": "KeyK",
+    "label": "K",
+    "icon": "",
+    "langKey": "",
+    "value": 14
+   },
+   {
+    "name": "L",
+    "keycode": "KC_L",
+    "webCode": "KeyL",
+    "label": "L",
+    "icon": "",
+    "langKey": "",
+    "value": 15
+   },
+   {
+    "name": "M",
+    "keycode": "KC_M",
+    "webCode": "KeyM",
+    "label": "M",
+    "icon": "",
+    "langKey": "",
+    "value": 16
+   },
+   {
+    "name": "N",
+    "keycode": "KC_N",
+    "webCode": "KeyN",
+    "label": "N",
+    "icon": "",
+    "langKey": "",
+    "value": 17
+   },
+   {
+    "name": "O",
+    "keycode": "KC_O",
+    "webCode": "KeyO",
+    "label": "O",
+    "icon": "",
+    "langKey": "",
+    "value": 18
+   },
+   {
+    "name": "P",
+    "keycode": "KC_P",
+    "webCode": "KeyP",
+    "label": "P",
+    "icon": "",
+    "langKey": "",
+    "value": 19
+   },
+   {
+    "name": "Q",
+    "keycode": "KC_Q",
+    "webCode": "KeyQ",
+    "label": "Q",
+    "icon": "",
+    "langKey": "",
+    "value": 20
+   },
+   {
+    "name": "R",
+    "keycode": "KC_R",
+    "webCode": "KeyR",
+    "label": "R",
+    "icon": "",
+    "langKey": "",
+    "value": 21
+   },
+   {
+    "name": "S",
+    "keycode": "KC_S",
+    "webCode": "KeyS",
+    "label": "S",
+    "icon": "",
+    "langKey": "",
+    "value": 22
+   },
+   {
+    "name": "T",
+    "keycode": "KC_T",
+    "webCode": "KeyT",
+    "label": "T",
+    "icon": "",
+    "langKey": "",
+    "value": 23
+   },
+   {
+    "name": "U",
+    "keycode": "KC_U",
+    "webCode": "KeyU",
+    "label": "U",
+    "icon": "",
+    "langKey": "",
+    "value": 24
+   },
+   {
+    "name": "V",
+    "keycode": "KC_V",
+    "webCode": "KeyV",
+    "label": "V",
+    "icon": "",
+    "langKey": "",
+    "value": 25
+   },
+   {
+    "name": "W",
+    "keycode": "KC_W",
+    "webCode": "KeyW",
+    "label": "W",
+    "icon": "",
+    "langKey": "",
+    "value": 26
+   },
+   {
+    "name": "X",
+    "keycode": "KC_X",
+    "webCode": "KeyX",
+    "label": "X",
+    "icon": "",
+    "langKey": "",
+    "value": 27
+   },
+   {
+    "name": "Y",
+    "keycode": "KC_Y",
+    "webCode": "KeyY",
+    "label": "Y",
+    "icon": "",
+    "langKey": "",
+    "value": 28
+   },
+   {
+    "name": "Z",
+    "keycode": "KC_Z",
+    "webCode": "KeyZ",
+    "label": "Z",
+    "icon": "",
+    "langKey": "",
+    "value": 29
+   },
+   {
+    "name": "1",
+    "keycode": "KC_1",
+    "webCode": "Digit1",
+    "label": "1 !",
+    "icon": "",
+    "langKey": "",
+    "value": 30
+   },
+   {
+    "name": "2",
+    "keycode": "KC_2",
+    "webCode": "Digit2",
+    "label": "2 @",
+    "icon": "",
+    "langKey": "",
+    "value": 31
+   },
+   {
+    "name": "3",
+    "keycode": "KC_3",
+    "webCode": "Digit3",
+    "label": "3 #",
+    "icon": "",
+    "langKey": "",
+    "value": 32
+   },
+   {
+    "name": "4",
+    "keycode": "KC_4",
+    "webCode": "Digit4",
+    "label": "4 $",
+    "icon": "",
+    "langKey": "",
+    "value": 33
+   },
+   {
+    "name": "5",
+    "keycode": "KC_5",
+    "webCode": "Digit5",
+    "label": "5 %",
+    "icon": "",
+    "langKey": "",
+    "value": 34
+   },
+   {
+    "name": "6",
+    "keycode": "KC_6",
+    "webCode": "Digit6",
+    "label": "6 ^",
+    "icon": "",
+    "langKey": "",
+    "value": 35
+   },
+   {
+    "name": "7",
+    "keycode": "KC_7",
+    "webCode": "Digit7",
+    "label": "7 &",
+    "icon": "",
+    "langKey": "",
+    "value": 36
+   },
+   {
+    "name": "8",
+    "keycode": "KC_8",
+    "webCode": "Digit8",
+    "label": "8 *",
+    "icon": "",
+    "langKey": "",
+    "value": 37
+   },
+   {
+    "name": "9",
+    "keycode": "KC_9",
+    "webCode": "Digit9",
+    "label": "9 (",
+    "icon": "",
+    "langKey": "",
+    "value": 38
+   },
+   {
+    "name": "0",
+    "keycode": "KC_0",
+    "webCode": "Digit0",
+    "label": "0 )",
+    "icon": "",
+    "langKey": "",
+    "value": 39
+   },
+   {
+    "name": "ENTER",
+    "keycode": "KC_ENTER",
+    "webCode": "Enter",
+    "label": "Enter",
+    "icon": "",
+    "langKey": "",
+    "value": 40
+   },
+   {
+    "name": "ESCAPE",
+    "keycode": "KC_ESCAPE",
+    "webCode": "Escape",
+    "label": "Esc",
+    "icon": "",
+    "langKey": "",
+    "value": 41
+   },
+   {
+    "name": "BACKSPACE",
+    "keycode": "KC_BACKSPACE",
+    "webCode": "Backspace",
+    "label": "Backspace",
+    "icon": "",
+    "langKey": "",
+    "value": 42
+   },
+   {
+    "name": "TAB",
+    "keycode": "KC_TAB",
+    "webCode": "Tab",
+    "label": "Tab",
+    "icon": "",
+    "langKey": "",
+    "value": 43
+   },
+   {
+    "name": "SPACE",
+    "keycode": "KC_SPACE",
+    "webCode": "Space",
+    "label": "Space",
+    "icon": "",
+    "langKey": "",
+    "value": 44
+   },
+   {
+    "name": "MINUS",
+    "keycode": "KC_MINUS",
+    "webCode": "Minus",
+    "label": "- _",
+    "icon": "",
+    "langKey": "",
+    "value": 45
+   },
+   {
+    "name": "EQUAL",
+    "keycode": "KC_EQUAL",
+    "webCode": "Equal",
+    "label": "= +",
+    "icon": "",
+    "langKey": "",
+    "value": 46
+   },
+   {
+    "label": "[ {",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "name": "BRACKET_RIGHT",
+    "keycode": "KC_BRACKET_RIGHT",
+    "webCode": "BracketRight",
+    "label": "] }",
+    "icon": "",
+    "langKey": "",
+    "value": 48
+   },
+   {
+    "name": "BACKSLASH",
+    "keycode": "KC_BACKSLASH",
+    "webCode": "Backslash",
+    "label": "\\\\ |",
+    "icon": "",
+    "langKey": "",
+    "value": 49
+   },
+   {
+    "name": "SEMICOLON",
+    "keycode": "KC_SEMICOLON",
+    "webCode": "Semicolon",
+    "label": "; :",
+    "icon": "",
+    "langKey": "",
+    "value": 51
+   },
+   {
+    "name": "QUOTE",
+    "keycode": "KC_QUOTE",
+    "webCode": "Quote",
+    "label": "' \\",
+    "icon": "",
+    "langKey": "",
+    "value": 52
+   },
+   {
+    "name": "BACKQUOTE",
+    "keycode": "KC_BACKQUOTE",
+    "webCode": "Backquote",
+    "label": "` ~",
+    "icon": "",
+    "langKey": "",
+    "value": 53
+   },
+   {
+    "name": "COMMA",
+    "keycode": "KC_COMMA",
+    "webCode": "Comma",
+    "label": ", <",
+    "icon": "",
+    "langKey": "",
+    "value": 54
+   },
+   {
+    "name": "PERIOD",
+    "keycode": "KC_PERIOD",
+    "webCode": "Period",
+    "label": ". >",
+    "icon": "",
+    "langKey": "",
+    "value": 55
+   },
+   {
+    "name": "SLASH",
+    "keycode": "KC_SLASH",
+    "webCode": "Slash",
+    "label": "/ ?",
+    "icon": "",
+    "langKey": "",
+    "value": 56
+   },
+   {
+    "name": "CAPS_LOCK",
+    "keycode": "KC_CAPS_LOCK",
+    "webCode": "CapsLock",
+    "label": "Caps",
+    "icon": "",
+    "langKey": "",
+    "value": 57
+   },
+   {
+    "name": "F1",
+    "keycode": "KC_F1",
+    "webCode": "F1",
+    "label": "F1",
+    "icon": "",
+    "langKey": "",
+    "value": 58
+   },
+   {
+    "name": "F2",
+    "keycode": "KC_F2",
+    "webCode": "F2",
+    "label": "F2",
+    "icon": "",
+    "langKey": "",
+    "value": 59
+   },
+   {
+    "name": "F3",
+    "keycode": "KC_F3",
+    "webCode": "F3",
+    "label": "F3",
+    "icon": "",
+    "langKey": "",
+    "value": 60
+   },
+   {
+    "name": "F4",
+    "keycode": "KC_F4",
+    "webCode": "F4",
+    "label": "F4",
+    "icon": "",
+    "langKey": "",
+    "value": 61
+   },
+   {
+    "name": "F5",
+    "keycode": "KC_F5",
+    "webCode": "F5",
+    "label": "F5",
+    "icon": "",
+    "langKey": "",
+    "value": 62
+   },
+   {
+    "name": "F6",
+    "keycode": "KC_F6",
+    "webCode": "F6",
+    "label": "F6",
+    "icon": "",
+    "langKey": "",
+    "value": 63
+   },
+   {
+    "name": "F7",
+    "keycode": "KC_F7",
+    "webCode": "F7",
+    "label": "F7",
+    "icon": "",
+    "langKey": "",
+    "value": 64
+   },
+   {
+    "name": "F8",
+    "keycode": "KC_F8",
+    "webCode": "F8",
+    "label": "F8",
+    "icon": "",
+    "langKey": "",
+    "value": 65
+   },
+   {
+    "name": "F9",
+    "keycode": "KC_F9",
+    "webCode": "F9",
+    "label": "F9",
+    "icon": "",
+    "langKey": "",
+    "value": 66
+   },
+   {
+    "name": "F10",
+    "keycode": "KC_F10",
+    "webCode": "F10",
+    "label": "F10",
+    "icon": "",
+    "langKey": "",
+    "value": 67
+   },
+   {
+    "name": "F11",
+    "keycode": "KC_F11",
+    "webCode": "F11",
+    "label": "F11",
+    "icon": "",
+    "langKey": "",
+    "value": 68
+   },
+   {
+    "name": "F12",
+    "keycode": "KC_F12",
+    "webCode": "F12",
+    "label": "F12",
+    "icon": "",
+    "langKey": "",
+    "value": 69
+   },
+   {
+    "name": "PRINT_SCREEN",
+    "keycode": "KC_PRINT_SCREEN",
+    "webCode": "PrintScreen",
+    "label": "Print",
+    "icon": "",
+    "langKey": "",
+    "value": 70
+   },
+   {
+    "name": "SCROLL_LOCK",
+    "keycode": "KC_SCROLL_LOCK",
+    "webCode": "ScrollLock",
+    "label": "Scroll",
+    "icon": "",
+    "langKey": "",
+    "value": 71
+   },
+   {
+    "name": "PAUSE",
+    "keycode": "KC_PAUSE",
+    "webCode": "Pause",
+    "label": "Pause",
+    "icon": "",
+    "langKey": "",
+    "value": 72
+   },
+   {
+    "name": "INSERT",
+    "keycode": "KC_INSERT",
+    "webCode": "Insert",
+    "label": "Insert",
+    "icon": "",
+    "langKey": "",
+    "value": 73
+   },
+   {
+    "name": "HOME",
+    "keycode": "KC_HOME",
+    "webCode": "Home",
+    "label": "Home",
+    "icon": "",
+    "langKey": "",
+    "value": 74
+   },
+   {
+    "name": "PAGEUP",
+    "keycode": "KC_PAGEUP",
+    "webCode": "PageUp",
+    "label": "PgUp",
+    "icon": "",
+    "langKey": "",
+    "value": 75
+   },
+   {
+    "name": "DELETE",
+    "keycode": "KC_DELETE",
+    "webCode": "Delete",
+    "label": "Delete",
+    "icon": "",
+    "langKey": "",
+    "value": 76
+   },
+   {
+    "name": "END",
+    "keycode": "KC_END",
+    "webCode": "End",
+    "label": "End",
+    "icon": "",
+    "langKey": "",
+    "value": 77
+   },
+   {
+    "name": "PAGEDOWN",
+    "keycode": "KC_PAGEDOWN",
+    "webCode": "PageDown",
+    "label": "PgDn",
+    "icon": "",
+    "langKey": "",
+    "value": 78
+   },
+   {
+    "name": "ARROW_RIGHT",
+    "keycode": "KC_ARROW_RIGHT",
+    "webCode": "ArrowRight",
+    "label": "\u2192",
+    "icon": "",
+    "langKey": "",
+    "value": 79
+   },
+   {
+    "name": "ARROW_LEFT",
+    "keycode": "KC_ARROW_LEFT",
+    "webCode": "ArrowLeft",
+    "label": "\u2190",
+    "icon": "",
+    "langKey": "",
+    "value": 80
+   },
+   {
+    "name": "ARROW_DOWN",
+    "keycode": "KC_ARROW_DOWN",
+    "webCode": "ArrowDown",
+    "label": "\u2193",
+    "icon": "",
+    "langKey": "",
+    "value": 81
+   },
+   {
+    "name": "ARROW_UP",
+    "keycode": "KC_ARROW_UP",
+    "webCode": "ArrowUp",
+    "label": "\u2191",
+    "icon": "",
+    "langKey": "",
+    "value": 82
+   },
+   {
+    "label": "Num\\nLock",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num /",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num *",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num -",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num +",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num\\nEnter",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 1",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 2",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 3",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 4",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 5",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 6",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 7",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 8",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 9",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num 0",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Num .",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "name": "CONTEXT_MENU",
+    "keycode": "KC_CONTEXT_MENU",
+    "webCode": "ContextMenu",
+    "label": "Menu",
+    "icon": "",
+    "langKey": "",
+    "value": 101
+   },
+   {
+    "label": "Num =",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "keycode": "KC_",
+    "icon": "",
+    "langKey": "",
+    "value": 104
+   },
+   {
+    "name": "HELP",
+    "keycode": "KC_HELP",
+    "webCode": "Help",
+    "label": "",
+    "icon": "",
+    "langKey": "",
+    "value": 117
+   },
+   {
+    "name": "VOLUME_UP",
+    "keycode": "KC_VOLUME_UP",
+    "webCode": "AudioVolumeUp",
+    "label": "Vol +",
+    "icon": "",
+    "langKey": "",
+    "value": 128
+   },
+   {
+    "name": "VOLUME_DOWN",
+    "keycode": "KC_VOLUME_DOWN",
+    "webCode": "AudioVolumeDown",
+    "label": "Vol -",
+    "icon": "",
+    "langKey": "",
+    "value": 129
+   },
+   {
+    "name": "INTL_RO",
+    "keycode": "KC_INTL_RO",
+    "webCode": "IntlRo",
+    "label": "RO",
+    "icon": "",
+    "langKey": "",
+    "value": 135
+   },
+   {
+    "name": "INTL_YEN",
+    "keycode": "KC_INTL_YEN",
+    "webCode": "IntlYen",
+    "label": "YEN",
+    "icon": "",
+    "langKey": "",
+    "value": 137
+   }
+  ]
+ },
+ {
+  "name": "KeyboardControl",
+  "type": 18,
+  "payload": 1,
+  "codes": [
+   {
+    "label": "Left\\nCtrl",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Left\\nShift",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Left\\nAlt",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Left\\noption",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Left\\nWin",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Left\\ncommand",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\nCtrl",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\nShift",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\nAlt",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\noption",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\nWin",
+    "icon": "",
+    "langKey": ""
+   },
+   {
+    "label": "Right\\ncommand",
+    "icon": "",
+    "langKey": ""
+   }
+  ]
+ },
+ {
+  "name": "KeyboardMedia",
+  "type": 20,
+  "payload": 2,
+  "codes": [
+   {
+    "name": "MEDIA_BRIGHTNESS_ADD",
+    "keycode": "KC_MEDIA_BRIGHTNESS_ADD",
+    "label": "",
+    "icon": "icon-brightness_up",
+    "langKey": "mouse.screenBrightUp",
+    "value": 111
+   },
+   {
+    "name": "MEDIA_BRIGHTNESS_SUBTRACT",
+    "keycode": "KC_MEDIA_BRIGHTNESS_SUBTRACT",
+    "label": "",
+    "icon": "icon-a-brightnessdown_char",
+    "langKey": "mouse.screenBrightDown",
+    "value": 112
+   },
+   {
+    "name": "MEDIA_WEB_SEARCH",
+    "keycode": "KC_MEDIA_WEB_SEARCH",
+    "label": "",
+    "icon": "icon-a-searchweb_char",
+    "langKey": "web.search",
+    "value": 545
+   },
+   {
+    "name": "MEDIA_WEB_HOME",
+    "keycode": "KC_MEDIA_WEB_HOME",
+    "label": "",
+    "icon": "icon-browser_char",
+    "langKey": "keyboard.browserHome",
+    "value": 547
+   },
+   {
+    "name": "MEDIA_WEB_BACK",
+    "keycode": "KC_MEDIA_WEB_BACK",
+    "label": "",
+    "icon": "icon-forward_char",
+    "langKey": "keyboard.backward",
+    "value": 548
+   },
+   {
+    "name": "MEDIA_WEB_FORWARD",
+    "keycode": "KC_MEDIA_WEB_FORWARD",
+    "label": "",
+    "icon": "icon-back_char",
+    "langKey": "keyboard.forward",
+    "value": 549
+   },
+   {
+    "name": "MEDIA_WEB_STOP",
+    "keycode": "KC_MEDIA_WEB_STOP",
+    "label": "Web-Stop",
+    "icon": "",
+    "langKey": "",
+    "value": 550
+   },
+   {
+    "name": "MEDIA_WEB_REFRESH",
+    "keycode": "KC_MEDIA_WEB_REFRESH",
+    "label": "",
+    "icon": "icon-refresh_char",
+    "langKey": "web.refresh",
+    "value": 551
+   },
+   {
+    "name": "MEDIA_WEB_FAVORITE",
+    "keycode": "KC_MEDIA_WEB_FAVORITE",
+    "label": "",
+    "icon": "icon-favorites_char",
+    "langKey": "keyboard.favorites",
+    "value": 554
+   },
+   {
+    "name": "MEDIA_MEDIA",
+    "keycode": "KC_MEDIA_MEDIA",
+    "label": "Multimedia",
+    "icon": "",
+    "langKey": "",
+    "value": 387
+   },
+   {
+    "name": "MEDIA_EMAIL",
+    "keycode": "KC_MEDIA_EMAIL",
+    "label": "",
+    "icon": "icon-mail_char",
+    "langKey": "keyboard.email",
+    "value": 394
+   },
+   {
+    "label": "",
+    "icon": "icon-calculator_char",
+    "langKey": "keyboard.calculator"
+   },
+   {
+    "name": "MEDIA_COMPUTER",
+    "keycode": "KC_MEDIA_COMPUTER",
+    "label": "",
+    "icon": "icon-a-mycomputer_char",
+    "langKey": "keyboard.myComputer",
+    "value": 404
+   },
+   {
+    "name": "MEDIA_TRACK_NEXT",
+    "keycode": "KC_MEDIA_TRACK_NEXT",
+    "webCode": "MediaTrackNext",
+    "label": "",
+    "icon": "icon-next_char",
+    "langKey": "mouse.nextSong",
+    "value": 181
+   },
+   {
+    "name": "MEDIA_TRACK_PREVIOUS",
+    "keycode": "KC_MEDIA_TRACK_PREVIOUS",
+    "webCode": "MediaTrackPrevious",
+    "label": "",
+    "icon": "icon-previous_char",
+    "langKey": "mouse.previousSong",
+    "value": 182
+   },
+   {
+    "name": "MEDIA_STOP",
+    "keycode": "KC_MEDIA_STOP",
+    "webCode": "MediaStop",
+    "label": "",
+    "icon": "icon-a-stopplayback_char",
+    "langKey": "mouse.stopPlaying",
+    "value": 183
+   },
+   {
+    "name": "MEDIA_PLAY_PAUSE",
+    "keycode": "KC_MEDIA_PLAY_PAUSE",
+    "webCode": "MediaPlayPause",
+    "label": "",
+    "icon": "icon-a-playpause_char",
+    "langKey": "mouse.playPause",
+    "value": 205
+   },
+   {
+    "name": "AUDIO_VOLUME_MUTE",
+    "keycode": "KC_AUDIO_VOLUME_MUTE",
+    "webCode": "AudioVolumeMute",
+    "label": "",
+    "icon": "icon-mute_char",
+    "langKey": "mouse.silence",
+    "value": 226
+   },
+   {
+    "name": "AUDIO_VOLUME_UP",
+    "keycode": "KC_AUDIO_VOLUME_UP",
+    "webCode": "AudioVolumeUp",
+    "label": "",
+    "icon": "icon-a-volumeup_char",
+    "langKey": "mouse.volumeUp",
+    "value": 233
+   },
+   {
+    "name": "AUDIO_VOLUME_DOWN",
+    "keycode": "KC_AUDIO_VOLUME_DOWN",
+    "webCode": "AudioVolumeDown",
+    "label": "",
+    "icon": "icon-a-volumedown_char",
+    "langKey": "mouse.volumeDown",
+    "value": 234
+   },
+   {
+    "name": "MEDIA_MISSION_CONTROL",
+    "keycode": "KC_MEDIA_MISSION_CONTROL",
+    "label": "Dispatch Center",
+    "icon": "",
+    "langKey": "",
+    "value": 671
+   },
+   {
+    "name": "MEDIA_SIRI",
+    "keycode": "KC_MEDIA_SIRI",
+    "label": "Siri",
+    "icon": "",
+    "langKey": "",
+    "value": 207
+   },
+   {
+    "name": "MEDIA_LAUNCHPAD",
+    "keycode": "KC_MEDIA_LAUNCHPAD",
+    "label": "Launchpad",
+    "icon": "",
+    "langKey": "",
+    "value": 672
+   }
+  ]
+ },
+ {
+  "name": "KeyboardPower",
+  "type": 21,
+  "payload": 2,
+  "codes": []
+ },
+ {
+  "name": "KeyboardCB",
+  "type": 22,
+  "payload": 2,
+  "codes": []
+ },
+ {
+  "name": "KeyboardShortcut",
+  "type": 19,
+  "payload": 2,
+  "codes": [
+   {
+    "name": "SHORTCUT_ZOOM_OUT",
+    "keycode": "KC_SHORTCUT_ZOOM_OUT",
+    "label": "",
+    "icon": "icon-a-zoomout_char",
+    "langKey": "mouse.zoomOut",
+    "value": 11521
+   },
+   {
+    "name": "SHORTCUT_ZOOM_IN",
+    "keycode": "KC_SHORTCUT_ZOOM_IN",
+    "label": "",
+    "icon": "icon-a-zoomin_char",
+    "langKey": "mouse.zoomIn",
+    "value": 11777
+   },
+   {
+    "name": "SHORTCUT_RESETTING",
+    "keycode": "KC_SHORTCUT_RESETTING",
+    "label": "",
+    "icon": "icon-reset_char",
+    "langKey": "mouse.resetting",
+    "value": 9985
+   },
+   {
+    "name": "SHORTCUT_RECOVER",
+    "keycode": "KC_SHORTCUT_RECOVER",
+    "label": "",
+    "icon": "icon-restore_char",
+    "langKey": "mouse.recover",
+    "value": 7169
+   },
+   {
+    "name": "SHORTCUT_REPEAL",
+    "keycode": "KC_SHORTCUT_REPEAL",
+    "label": "",
+    "icon": "icon-undo_char",
+    "langKey": "mouse.repeal",
+    "value": 7425
+   },
+   {
+    "name": "SHORTCUT_SELECT_ALL",
+    "keycode": "KC_SHORTCUT_SELECT_ALL",
+    "label": "",
+    "icon": "icon-a-selectall_char",
+    "langKey": "mouse.selectAll",
+    "value": 1025
+   },
+   {
+    "name": "SHORTCUT_NEW",
+    "keycode": "KC_SHORTCUT_NEW",
+    "label": "",
+    "icon": "icon-new_char",
+    "langKey": "mouse.new",
+    "value": 4353
+   },
+   {
+    "name": "SHORTCUT_COPY",
+    "keycode": "KC_SHORTCUT_COPY",
+    "label": "",
+    "icon": "icon-copy_char",
+    "langKey": "mouse.copy",
+    "value": 1537
+   },
+   {
+    "name": "SHORTCUT_CUT",
+    "keycode": "KC_SHORTCUT_CUT",
+    "label": "",
+    "icon": "icon-cut_char",
+    "langKey": "mouse.cut",
+    "value": 6913
+   },
+   {
+    "name": "SHORTCUT_PASTE",
+    "keycode": "KC_SHORTCUT_PASTE",
+    "label": "",
+    "icon": "icon-paste_char",
+    "langKey": "mouse.paste",
+    "value": 6401
+   },
+   {
+    "name": "SHORTCUT_SAVE",
+    "keycode": "KC_SHORTCUT_SAVE",
+    "label": "",
+    "icon": "icon-save_char",
+    "langKey": "mouse.save",
+    "value": 5633
+   },
+   {
+    "name": "SHORTCUT_OPEN",
+    "keycode": "KC_SHORTCUT_OPEN",
+    "label": "",
+    "icon": "icon-open_char",
+    "langKey": "mouse.open",
+    "value": 4609
+   },
+   {
+    "name": "SHORTCUT_NEW_ITEM",
+    "keycode": "KC_SHORTCUT_NEW_ITEM",
+    "label": "",
+    "icon": "icon-a-newitem_char",
+    "langKey": "mouse.newItem",
+    "value": 5889
+   },
+   {
+    "name": "SHORTCUT_CLOSE_ITEM",
+    "keycode": "KC_SHORTCUT_CLOSE_ITEM",
+    "label": "",
+    "icon": "icon-a-closeitem_char",
+    "langKey": "mouse.closeItem",
+    "value": 6657
+   },
+   {
+    "name": "SHORTCUT_FORWARD",
+    "keycode": "KC_SHORTCUT_FORWARD",
+    "label": "",
+    "icon": "icon-back_char",
+    "langKey": "keyboard.forward",
+    "value": 20228
+   },
+   {
+    "name": "SHORTCUT_BACKWARD",
+    "keycode": "KC_SHORTCUT_BACKWARD",
+    "label": "",
+    "icon": "icon-forward_char",
+    "langKey": "keyboard.backward",
+    "value": 20484
+   },
+   {
+    "name": "SHORTCUT_CONV_OR_SWITCH",
+    "keycode": "KC_SHORTCUT_CONV_OR_SWITCH",
+    "label": "",
+    "icon": "icon-a-switchapp_char",
+    "langKey": "keyboard.conversionWindow",
+    "value": 11016
+   },
+   {
+    "name": "SHORTCUT_SHOW_DESKTOP",
+    "keycode": "KC_SHORTCUT_SHOW_DESKTOP",
+    "label": "",
+    "icon": "icon-a-showdesktop_char",
+    "langKey": "keyboard.showDesktop",
+    "value": 1800
+   },
+   {
+    "name": "SHORTCUT_OPEN_NARRATIVE",
+    "keycode": "KC_SHORTCUT_OPEN_NARRATIVE",
+    "label": "",
+    "icon": "icon-a-opennarration_char",
+    "langKey": "mouse.openNarrative",
+    "value": 22537
+   },
+   {
+    "name": "SHORTCUT_NEW_OR_LOOP",
+    "keycode": "KC_SHORTCUT_NEW_OR_LOOP",
+    "label": "",
+    "icon": "icon-a-cycleapps_char",
+    "langKey": "mouse.loopApplication",
+    "value": 5896
+   },
+   {
+    "name": "SHORTCUT_ACTION_CENTER_OR_SELECT",
+    "keycode": "KC_SHORTCUT_ACTION_CENTER_OR_SELECT",
+    "label": "",
+    "icon": "icon-a-actioncenter_char",
+    "langKey": "mouse.actionCenter",
+    "value": 1032
+   },
+   {
+    "name": "SHORTCUT_FILE_EXPLORER",
+    "keycode": "KC_SHORTCUT_FILE_EXPLORER",
+    "label": "",
+    "icon": "icon-a-fileexplorer_char",
+    "langKey": "mouse.fileExplorer",
+    "value": 2056
+   },
+   {
+    "name": "SHORTCUT_WIN_SETTINGS_CENTER",
+    "keycode": "KC_SHORTCUT_WIN_SETTINGS_CENTER",
+    "label": "",
+    "icon": "icon-a-winsettingscenter_char",
+    "langKey": "mouse.winSettingsCenter",
+    "value": 3080
+   },
+   {
+    "name": "SHORTCUT_LOCK_COMPUTER",
+    "keycode": "KC_SHORTCUT_LOCK_COMPUTER",
+    "label": "",
+    "icon": "icon-a-lockcomputer_char",
+    "langKey": "keyboard.lockComputer",
+    "value": 3848
+   },
+   {
+    "name": "SHORTCUT_PROJECT_TO_OTHER_DEVICES",
+    "keycode": "KC_SHORTCUT_PROJECT_TO_OTHER_DEVICES",
+    "label": "",
+    "icon": "icon-a-screenmir_char",
+    "langKey": "mouse.projectToOtherDevices",
+    "value": 3592
+   },
+   {
+    "name": "SHORTCUT_JUMP_TO_TRAY",
+    "keycode": "KC_SHORTCUT_JUMP_TO_TRAY",
+    "label": "",
+    "icon": "icon-a-systemtray_char",
+    "langKey": "mouse.jumpToTray",
+    "value": 1288
+   },
+   {
+    "name": "SHORTCUT_LAUNCH_XBOX_GAME_BAR",
+    "keycode": "KC_SHORTCUT_LAUNCH_XBOX_GAME_BAR",
+    "label": "",
+    "icon": "icon-a-openxbox_char",
+    "langKey": "mouse.launchXboxGameBar",
+    "value": 2568
+   },
+   {
+    "name": "SHORTCUT_RELOAD_OR_OP",
+    "keycode": "KC_SHORTCUT_RELOAD_OR_OP",
+    "label": "",
+    "icon": "icon-run_char",
+    "langKey": "mouse.operation",
+    "value": 5384
+   },
+   {
+    "name": "SHORTCUT_SAVE_OR_SEARCH",
+    "keycode": "KC_SHORTCUT_SAVE_OR_SEARCH",
+    "label": "",
+    "icon": "icon-search_char",
+    "langKey": "mouse.search",
+    "value": 5640
+   },
+   {
+    "name": "SHORTCUT_DISPLAY_SETTING",
+    "keycode": "KC_SHORTCUT_DISPLAY_SETTING",
+    "label": "",
+    "icon": "icon-a-displaysettings_char",
+    "langKey": "mouse.displaySetting",
+    "value": 6152
+   },
+   {
+    "name": "SHORTCUT_MENU_OR_CUT",
+    "keycode": "KC_SHORTCUT_MENU_OR_CUT",
+    "label": "",
+    "icon": "icon-a-simplemenu_char",
+    "langKey": "mouse.simpleMenu",
+    "value": 6920
+   },
+   {
+    "name": "SHORTCUT_EMOJI_BOX",
+    "keycode": "KC_SHORTCUT_EMOJI_BOX",
+    "label": "",
+    "icon": "icon-emoji_char",
+    "langKey": "mouse.emojiBox",
+    "value": 14088
+   },
+   {
+    "name": "SHORTCUT_START_MENU",
+    "keycode": "KC_SHORTCUT_START_MENU",
+    "label": "",
+    "icon": "icon-a-startmenu_char",
+    "langKey": "mouse.startMenu",
+    "value": 10497
+   },
+   {
+    "name": "SHORTCUT_TASKBAR",
+    "keycode": "KC_SHORTCUT_TASKBAR",
+    "label": "",
+    "icon": "icon-taskbar_char",
+    "langKey": "mouse.taskbar",
+    "value": 11012
+   },
+   {
+    "name": "SHORTCUT_CLOSE_WINDOW",
+    "keycode": "KC_SHORTCUT_CLOSE_WINDOW",
+    "label": "",
+    "icon": "icon-a-closewindow_char",
+    "langKey": "keyboard.closeWindow",
+    "value": 15620
+   },
+   {
+    "name": "SHORTCUT_SWITCH_NEXT_APPLICATION",
+    "keycode": "KC_SHORTCUT_SWITCH_NEXT_APPLICATION",
+    "label": "",
+    "icon": "icon-a-nextapp_char",
+    "langKey": "mouse.switchNextApplication",
+    "value": 10500
+   },
+   {
+    "name": "SHORTCUT_WINDOWS_SECURITY",
+    "keycode": "KC_SHORTCUT_WINDOWS_SECURITY",
+    "label": "",
+    "icon": "icon-a-windowssafetyscreen_char",
+    "langKey": "keyboard.windowsSecurity",
+    "value": 19461
+   },
+   {
+    "name": "SHORTCUT_TASK_MANAGER",
+    "keycode": "KC_SHORTCUT_TASK_MANAGER",
+    "label": "",
+    "icon": "icon-a-taskmanager_char",
+    "langKey": "mouse.taskManager",
+    "value": 10499
+   },
+   {
+    "name": "SHORTCUT_MAC_ZOOM_OUT",
+    "keycode": "KC_SHORTCUT_MAC_ZOOM_OUT",
+    "label": "",
+    "icon": "icon-a-zoomout_char",
+    "langKey": "mouse.zoomOut",
+    "value": 11528
+   },
+   {
+    "name": "SHORTCUT_MAC_ZOOM_IN",
+    "keycode": "KC_SHORTCUT_MAC_ZOOM_IN",
+    "label": "",
+    "icon": "icon-a-zoomin_char",
+    "langKey": "mouse.zoomIn",
+    "value": 11784
+   },
+   {
+    "name": "SHORTCUT_MAC_RESETTING",
+    "keycode": "KC_SHORTCUT_MAC_RESETTING",
+    "label": "",
+    "icon": "icon-reset_char",
+    "langKey": "word.actualSize",
+    "value": 9992
+   },
+   {
+    "name": "SHORTCUT_MAC_RECOVER",
+    "keycode": "KC_SHORTCUT_MAC_RECOVER",
+    "label": "",
+    "icon": "icon-restore_char",
+    "langKey": "word.redo",
+    "value": 7434
+   },
+   {
+    "name": "SHORTCUT_MAC_REPEAL",
+    "keycode": "KC_SHORTCUT_MAC_REPEAL",
+    "label": "",
+    "icon": "icon-undo_char",
+    "langKey": "mouse.repeal",
+    "value": 7432
+   },
+   {
+    "name": "SHORTCUT_MAC_NEW",
+    "keycode": "KC_SHORTCUT_MAC_NEW",
+    "label": "",
+    "icon": "icon-new_char",
+    "langKey": "word.newFileOrWindow",
+    "value": 4360
+   },
+   {
+    "name": "SHORTCUT_MAC_COPY",
+    "keycode": "KC_SHORTCUT_MAC_COPY",
+    "label": "",
+    "icon": "icon-copy_char",
+    "langKey": "mouse.copy",
+    "value": 1544
+   },
+   {
+    "name": "SHORTCUT_MAC_PASTE",
+    "keycode": "KC_SHORTCUT_MAC_PASTE",
+    "label": "",
+    "icon": "icon-paste_char",
+    "langKey": "mouse.paste",
+    "value": 6408
+   },
+   {
+    "name": "SHORTCUT_MAC_OPEN",
+    "keycode": "KC_SHORTCUT_MAC_OPEN",
+    "label": "",
+    "icon": "icon-open_char",
+    "langKey": "word.openFile",
+    "value": 4616
+   },
+   {
+    "name": "SHORTCUT_MAC_CLOSE_ITEM",
+    "keycode": "KC_SHORTCUT_MAC_CLOSE_ITEM",
+    "label": "",
+    "icon": "icon-a-closewindow_char",
+    "langKey": "word.closeTabOrWindow",
+    "value": 6664
+   },
+   {
+    "name": "SHORTCUT_MAC_BACKWARD",
+    "keycode": "KC_SHORTCUT_MAC_BACKWARD",
+    "label": "",
+    "icon": "icon-forward_char",
+    "langKey": "word.goBack",
+    "value": 12040
+   },
+   {
+    "name": "SHORTCUT_MAC_FORWARD",
+    "keycode": "KC_SHORTCUT_MAC_FORWARD",
+    "label": "",
+    "icon": "icon-back_char",
+    "langKey": "word.goForward",
+    "value": 12296
+   },
+   {
+    "name": "SHORTCUT_MAC_DOCK",
+    "keycode": "KC_SHORTCUT_MAC_DOCK",
+    "label": "",
+    "icon": "icon-taskbar_char",
+    "langKey": "word.toggleDock",
+    "value": 1804
+   },
+   {
+    "name": "SHORTCUT_MAC_SHOW_DESKTOP",
+    "keycode": "KC_SHORTCUT_MAC_SHOW_DESKTOP",
+    "label": "",
+    "icon": "icon-a-showdesktop_char",
+    "langKey": "keyboard.showDesktop",
+    "value": 17408
+   },
+   {
+    "name": "SHORTCUT_MAC_VOICE_OVER",
+    "keycode": "KC_SHORTCUT_MAC_VOICE_OVER",
+    "label": "",
+    "icon": "icon-a-opennarration_char",
+    "langKey": "word.voiceOver",
+    "value": 15880
+   },
+   {
+    "name": "SHORTCUT_MAC_REVEAL_FINDER",
+    "keycode": "KC_SHORTCUT_MAC_REVEAL_FINDER",
+    "label": "",
+    "icon": "icon-a-fileexplorer_char",
+    "langKey": "word.revealFinder",
+    "value": 11276
+   },
+   {
+    "name": "SHORTCUT_MAC_LOCK",
+    "keycode": "KC_SHORTCUT_MAC_LOCK",
+    "label": "",
+    "icon": "icon-a-lockcomputer_char",
+    "langKey": "word.lockScreen",
+    "value": 5129
+   },
+   {
+    "name": "SHORTCUT_MAC_FOCUS_MENU",
+    "keycode": "KC_SHORTCUT_MAC_FOCUS_MENU",
+    "label": "",
+    "icon": "icon-a-systemtray_char",
+    "langKey": "word.focusMenuBarStatusIcon",
+    "value": 16641
+   },
+   {
+    "name": "SHORTCUT_MAC_SPOTLIGHT",
+    "keycode": "KC_SHORTCUT_MAC_SPOTLIGHT",
+    "label": "",
+    "icon": "icon-a-macsearch_char",
+    "langKey": "word.spotlightSearch",
+    "value": 11272
+   },
+   {
+    "name": "SHORTCUT_MAC_EMOJI",
+    "keycode": "KC_SHORTCUT_MAC_EMOJI",
+    "label": "",
+    "icon": "icon-emoji_char",
+    "langKey": "word.emojiAndSymbols",
+    "value": 11273
+   },
+   {
+    "name": "SHORTCUT_MAC_MISSION_CONTROL",
+    "keycode": "KC_SHORTCUT_MAC_MISSION_CONTROL",
+    "label": "",
+    "icon": "icon-a-switchapp_char",
+    "langKey": "word.missionControl",
+    "value": 20993
+   },
+   {
+    "name": "SHORTCUT_MAC_BROWSER_HOME",
+    "keycode": "KC_SHORTCUT_MAC_BROWSER_HOME",
+    "label": "",
+    "icon": "icon-browser_char",
+    "langKey": "keyboard.browserHome",
+    "value": 2826
+   },
+   {
+    "name": "SHORTCUT_MAC_COMPUTER",
+    "keycode": "KC_SHORTCUT_MAC_COMPUTER",
+    "label": "",
+    "icon": "icon-a-mycomputer_char",
+    "langKey": "word.goToComputerHome",
+    "value": 1546
+   },
+   {
+    "name": "SHORTCUT_MAC_BOOKMARKS",
+    "keycode": "KC_SHORTCUT_MAC_BOOKMARKS",
+    "label": "",
+    "icon": "icon-favorites_char",
+    "langKey": "word.showBookmarks",
+    "value": 1292
+   },
+   {
+    "name": "SHORTCUT_MAC_FORCE_QUIT",
+    "keycode": "KC_SHORTCUT_MAC_FORCE_QUIT",
+    "label": "",
+    "icon": "icon-a-windowssafetyscreen_char",
+    "langKey": "word.forceQuitMenu",
+    "value": 10508
+   },
+   {
+    "name": "SHORTCUT_MAC_FIND",
+    "keycode": "KC_SHORTCUT_MAC_FIND",
+    "label": "",
+    "icon": "icon-a-searchweb_char",
+    "langKey": "word.findInPageOrFocusAddress",
+    "value": 2312
+   },
+   {
+    "name": "SHORTCUT_MAC_SCREENSHOT",
+    "keycode": "KC_SHORTCUT_MAC_SCREENSHOT",
+    "label": "",
+    "icon": "icon-a-macscreenshot_char",
+    "langKey": "layer.mac.screenshot",
+    "value": 8202
+   }
+  ]
+ },
+ {
+  "name": "Macro",
+  "type": 33,
+  "payload": 1,
+  "codes": []
+ },
+ {
+  "name": "AdvanceTGL",
+  "type": 34,
+  "payload": 3,
+  "codes": []
+ },
+ {
+  "name": "AdvanceMT",
+  "type": 35,
+  "payload": 7,
+  "codes": []
+ },
+ {
+  "name": "AdvanceSOCD",
+  "type": 36,
+  "payload": 7,
+  "codes": []
+ },
+ {
+  "name": "SwitchLight",
+  "type": 49,
+  "payload": 2,
+  "codes": [
+   {
+    "name": "LIGHT_TOGGLE_ALL",
+    "keycode": "KC_LIGHT_TOGGLE_ALL",
+    "label": "",
+    "icon": "icon-a-bnrightoff_char",
+    "langKey": "light.brightOffAll",
+    "value": 519
+   },
+   {
+    "label": "",
+    "icon": "icon-a-rgbmode_char",
+    "langKey": "light.lightUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatormode_char1",
+    "langKey": "light.indicatorModeUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightmode__char1",
+    "langKey": "light.sideLightModeAdd"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-rgbmode_char",
+    "langKey": "light.lightUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-rgbmode-_char",
+    "langKey": "light.lightDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatormode_char2",
+    "langKey": "light.indicatorModeDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightmode__char",
+    "langKey": "light.sideLightModeDesc"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-rgbmode-_char",
+    "langKey": "light.lightDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-bright_char",
+    "langKey": "light.brightUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorbright_char",
+    "langKey": "light.indicatorBrightnessAdd"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightbright_char",
+    "langKey": "light.sideLightBrightnessAdd"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-bright_char",
+    "langKey": "light.brightUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-bright-_char",
+    "langKey": "light.brightDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorbright-_char",
+    "langKey": "light.indicatorBrightnessDesc"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightbright-_char",
+    "langKey": "light.sideLightBrightnessDesc"
+   },
+   {
+    "label": "",
+    "icon": "icon-bright-_char",
+    "langKey": "light.brightDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-speed_char",
+    "langKey": "light.speedUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorspeed_char",
+    "langKey": "light.indicatorSpeedUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightspeed_char",
+    "langKey": "light.sideLightSpeedUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-speed_char",
+    "langKey": "light.speedUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-speed-_char",
+    "langKey": "light.speedDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorspeed-_char",
+    "langKey": "light.indicatorSpeedDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightspeed-_char",
+    "langKey": "light.sideLightSpeedDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-speed-_char",
+    "langKey": "light.speedDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-color_char",
+    "langKey": "light.colorUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorcolor_char2",
+    "langKey": "light.indicatorColorUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightcolor__char1",
+    "langKey": "light.sideLightModeColorAdd"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-color_char",
+    "langKey": "light.colorUp"
+   },
+   {
+    "label": "",
+    "icon": "icon-color-_char",
+    "langKey": "light.colorDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-indicatorcolor_char1",
+    "langKey": "light.indicatorColorDown"
+   },
+   {
+    "label": "",
+    "icon": "icon-a-sidelightcolor__char",
+    "langKey": "light.sideLightModeColorDesc"
+   },
+   {
+    "label": "",
+    "icon": "icon-color-_char",
+    "langKey": "light.colorDown"
+   }
+  ]
+ },
+ {
+  "name": "FN",
+  "type": 50,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "FN0",
+    "keycode": "KC_FN0",
+    "label": "FN0",
+    "icon": "icon-windows_defult_char",
+    "langKey": "120",
+    "value": 0
+   },
+   {
+    "name": "FN1",
+    "keycode": "KC_FN1",
+    "label": "FN1",
+    "icon": "icon-windows_fn_char",
+    "langKey": "121",
+    "value": 1
+   },
+   {
+    "name": "FN2",
+    "keycode": "KC_FN2",
+    "label": "Mac",
+    "icon": "icon-mac_defult_char",
+    "langKey": "122",
+    "value": 2
+   },
+   {
+    "name": "FN3",
+    "keycode": "KC_FN3",
+    "label": "FN3",
+    "icon": "icon-mac_fn_char",
+    "langKey": "123",
+    "value": 3
+   },
+   {
+    "name": "FN4",
+    "keycode": "KC_FN4",
+    "label": "FN4",
+    "icon": "",
+    "langKey": "",
+    "value": 4
+   },
+   {
+    "name": "FN5",
+    "keycode": "KC_FN5",
+    "label": "FN5",
+    "icon": "",
+    "langKey": "",
+    "value": 5
+   },
+   {
+    "name": "FN6",
+    "keycode": "KC_FN6",
+    "label": "Mac",
+    "icon": "",
+    "langKey": "",
+    "value": 6
+   },
+   {
+    "name": "FN7",
+    "keycode": "KC_FN7",
+    "label": "FN7",
+    "icon": "",
+    "langKey": "",
+    "value": 7
+   },
+   {
+    "name": "FN8",
+    "keycode": "KC_FN8",
+    "label": "FN8",
+    "icon": "",
+    "langKey": "",
+    "value": 8
+   },
+   {
+    "name": "FN9",
+    "keycode": "KC_FN9",
+    "label": "FN9",
+    "icon": "",
+    "langKey": "",
+    "value": 9
+   },
+   {
+    "name": "FN10",
+    "keycode": "KC_FN10",
+    "label": "Mac",
+    "icon": "",
+    "langKey": "",
+    "value": 10
+   },
+   {
+    "name": "FN11",
+    "keycode": "KC_FN11",
+    "label": "FN11",
+    "icon": "",
+    "langKey": "",
+    "value": 11
+   },
+   {
+    "name": "FN12",
+    "keycode": "KC_FN12",
+    "label": "FN12",
+    "icon": "",
+    "langKey": "",
+    "value": 12
+   },
+   {
+    "name": "FN13",
+    "keycode": "KC_FN13",
+    "label": "FN13",
+    "icon": "",
+    "langKey": "",
+    "value": 13
+   },
+   {
+    "name": "FN14",
+    "keycode": "KC_FN14",
+    "label": "Mac",
+    "icon": "",
+    "langKey": "",
+    "value": 14
+   },
+   {
+    "name": "FN15",
+    "keycode": "KC_FN15",
+    "label": "FN15",
+    "icon": "",
+    "langKey": "",
+    "value": 15
+   }
+  ]
+ },
+ {
+  "name": "SwitchProfile",
+  "type": 51,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "SWITCH_PROFILE",
+    "label": "",
+    "icon": "icon-a-switchonboard_char",
+    "langKey": "switchProfile",
+    "value": 255
+   }
+  ]
+ },
+ {
+  "name": "SwitchWinMac",
+  "type": 52,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "TG_LAYER_WIN",
+    "keycode": "KC_TG_LAYER_WIN",
+    "label": "",
+    "icon": "icon-a-win_char",
+    "langKey": "layer.win",
+    "value": 0
+   },
+   {
+    "name": "TG_LAYER_MAC",
+    "keycode": "KC_TG_LAYER_MAC",
+    "label": "",
+    "icon": "icon-mac_char",
+    "langKey": "layer.mac",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "Matching",
+  "type": 53,
+  "payload": 2,
+  "codes": [
+   {
+    "name": "MATCHING_BLUETOOTH1",
+    "keycode": "KC_MATCHING_BLUETOOTH1",
+    "label": "",
+    "icon": "icon-a-bluetooth1_char-sv",
+    "langKey": "keyboard.BT1",
+    "value": 0
+   },
+   {
+    "name": "MATCHING_BLUETOOTH2",
+    "keycode": "KC_MATCHING_BLUETOOTH2",
+    "label": "",
+    "icon": "icon-a-bluetooth2_char",
+    "langKey": "keyboard.BT2",
+    "value": 256
+   },
+   {
+    "name": "MATCHING_BLUETOOTH3",
+    "keycode": "KC_MATCHING_BLUETOOTH3",
+    "label": "",
+    "icon": "icon-a-bluetooth3_char",
+    "langKey": "keyboard.BT3",
+    "value": 512
+   },
+   {
+    "name": "MATCHING_WIRELESS",
+    "keycode": "KC_MATCHING_WIRELESS",
+    "label": "",
+    "icon": "icon-a-manualpairing_char",
+    "langKey": "keyboard.manualpairing",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "SwitchLightConfigType",
+  "type": 54,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "SLC_FORWARD",
+    "keycode": "KC_SLC_FORWARD",
+    "label": "",
+    "icon": "icon-a-cyclelightingmodes_char",
+    "langKey": "light.changeLightingWay",
+    "value": 0
+   },
+   {
+    "name": "SLC_BACKWARD",
+    "keycode": "KC_SLC_BACKWARD",
+    "label": "",
+    "icon": "",
+    "langKey": "",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "name": "LockWin",
+  "type": 55,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "LOCK_WIN",
+    "keycode": "KC_LOCK_WIN",
+    "label": "",
+    "icon": "icon-a-winlock_char",
+    "langKey": "666",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "Reset",
+  "type": 56,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "RESET",
+    "keycode": "KC_RESET",
+    "label": "",
+    "icon": "icon-a-factoryreset_char",
+    "langKey": "keyboard.restore",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "Battery",
+  "type": 57,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "SHOW_BATTERY",
+    "keycode": "KC_SHOW_BATTERY",
+    "label": "",
+    "icon": "icon-a-batterylight_char",
+    "langKey": "keyboard.viewBattery",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "ToggleCharging",
+  "type": 58,
+  "payload": 0,
+  "codes": [
+   {
+    "name": "TG_CHARGING",
+    "keycode": "KC_TG_CHARGING",
+    "label": "",
+    "icon": "icon-a-togglecharging_char",
+    "langKey": "light.toggleCharging",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "MacroDelay",
+  "type": 63,
+  "payload": 0,
+  "codes": []
+ },
+ {
+  "name": "AI",
+  "type": 65,
+  "payload": 1,
+  "codes": []
+ },
+ {
+  "name": "GunlunToggle",
+  "type": 66,
+  "payload": 1,
+  "codes": [
+   {
+    "name": "TG_GUNLUN",
+    "label": "TG GL",
+    "icon": "icon-wheel_char",
+    "langKey": "word.toggleGunlunMode",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "name": "KeyboardDBClick",
+  "type": 67,
+  "payload": 7,
+  "codes": []
+ }
+]

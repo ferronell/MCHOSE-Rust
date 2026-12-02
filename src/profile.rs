@@ -24,10 +24,16 @@ pub enum ProfileError {
 
 /// A single remapped key: a HID usage plus optional modifier bits
 /// (bit 0 = Ctrl, 1 = Shift, 2 = Alt, 3 = Win).
+///
+/// `consumer` distinguishes the Consumer page from the Keyboard page: some
+/// numeric usages exist in both (0x00E2 is Keyboard `LAlt` and Consumer `Mute`),
+/// so the page cannot be inferred from the number alone.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 pub struct KeyBinding {
     pub usage: u16,
     pub modifiers: u8,
+    #[serde(default)]
+    pub consumer: bool,
 }
 
 impl KeyBinding {
@@ -35,11 +41,26 @@ impl KeyBinding {
         Self {
             usage,
             modifiers: 0,
+            consumer: false,
+        }
+    }
+
+    /// A Consumer-page usage (media keys). Distinct from `from_usage` even when
+    /// the numeric value overlaps a Keyboard-page usage.
+    pub const fn media(usage: u16) -> Self {
+        Self {
+            usage,
+            modifiers: 0,
+            consumer: true,
         }
     }
 
     pub const fn with_modifiers(usage: u16, modifiers: u8) -> Self {
-        Self { usage, modifiers }
+        Self {
+            usage,
+            modifiers,
+            consumer: false,
+        }
     }
 
     /// Convert to the 4-byte keycode value the firmware expects:
@@ -52,6 +73,7 @@ impl KeyBinding {
         Self {
             usage: ((value >> 8) & 0xffff) as u16,
             modifiers: (value & 0xff) as u8,
+            consumer: false,
         }
     }
 
@@ -61,6 +83,67 @@ impl KeyBinding {
         }
         Ok(())
     }
+
+    /// Convert this binding into an ACE68 firmware key record.
+    ///
+    /// - Consumer-page bindings become a media record `[0x30, lo, hi]`.
+    /// - USB HID modifier usages (0xe0..=0xe7) become `[0x10, bitmask, 0x00]`.
+    /// - Everything else becomes a plain key record `[0x10, modifiers, usage]`.
+    ///
+    /// Returns `None` for usages this firmware cannot express (the custom mouse
+    /// keycodes 300..=304 that the emulator used).
+    pub fn to_ace68_record(self) -> Option<crate::ace68::KeyRecord> {
+        if self.consumer {
+            return Some(crate::ace68::KeyRecord::media(self.usage));
+        }
+        match self.usage {
+            0xe0..=0xe7 => {
+                let mask = 1u8 << (self.usage - 0xe0);
+                Some(crate::ace68::KeyRecord::basic(0, mask))
+            }
+            0x012c..=0x0130 => None,
+            usage if usage > 0xff => Some(crate::ace68::KeyRecord::media(usage)),
+            usage => Some(crate::ace68::KeyRecord::basic(usage as u8, self.modifiers)),
+        }
+    }
+
+    /// Best-effort reverse of [`to_ace68_record`] for a record read from the
+    /// device.  Returns `None` for records this UI cannot represent.
+    pub fn from_ace68_record(record: crate::ace68::KeyRecord) -> Option<Self> {
+        match record.key_type {
+            crate::ace68::KEY_TYPE_BASIC => {
+                if record.code2 == 0 && record.code1 != 0 && record.code1.count_ones() == 1 {
+                    // Modifier record: `[0x10, bitmask, 0x00]`.
+                    let bit = record.code1.trailing_zeros() as u16;
+                    Some(Self::from_usage(0xe0 + bit))
+                } else {
+                    Some(Self::with_modifiers(record.code2 as u16, record.code1))
+                }
+            }
+            crate::ace68::KEY_TYPE_MEDIA => {
+                let usage = u16::from_le_bytes([record.code1, record.code2]);
+                Some(Self::media(usage))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Ctrl/Shift/Alt/Win prefix for a keyboard modifier mask, e.g. `"Ctrl+Shift+"`.
+pub fn modifier_prefix(mask: u8) -> String {
+    let mut out = String::new();
+    for (bit, name) in [
+        (0b0001, "Ctrl"),
+        (0b0010, "Shift"),
+        (0b0100, "Alt"),
+        (0b1000, "Win"),
+    ] {
+        if mask & bit != 0 {
+            out.push_str(name);
+            out.push('+');
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

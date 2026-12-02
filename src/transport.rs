@@ -144,3 +144,50 @@ impl Transport for HidTransport {
         Ok(responses)
     }
 }
+
+/// Transport that uses Feature reports instead of Output reports.
+/// Some MCHOSE models (e.g. Z75) require Feature report reads.
+pub struct HidFeatureTransport {
+    device: hidapi::HidDevice,
+}
+
+impl HidFeatureTransport {
+    pub fn open(info: &DeviceInfo) -> Result<Self, TransportError> {
+        let api = hidapi::HidApi::new().map_err(|error| TransportError::Hid(error.to_string()))?;
+        let device = api
+            .open_path(
+                std::ffi::CString::new(info.path.as_str())
+                    .map_err(|error| TransportError::Hid(error.to_string()))?
+                    .as_c_str(),
+            )
+            .map_err(|error| TransportError::Hid(error.to_string()))?;
+        Ok(Self { device })
+    }
+}
+
+impl Transport for HidFeatureTransport {
+    fn exchange(&mut self, packets: Vec<Vec<u8>>) -> Result<Vec<Vec<u8>>, TransportError> {
+        let mut responses = Vec::with_capacity(packets.len());
+        for packet in packets {
+            if packet.len() != PACKET_SIZE {
+                return Err(TransportError::InvalidReportLength(packet.len()));
+            }
+            let mut report = Vec::with_capacity(PACKET_SIZE + 1);
+            report.push(0);
+            report.extend_from_slice(&packet);
+            self.device
+                .send_feature_report(&report)
+                .map_err(|error| TransportError::Hid(error.to_string()))?;
+            let mut response = vec![0; PACKET_SIZE + 1];
+            let read = self
+                .device
+                .get_feature_report(&mut response)
+                .map_err(|error| TransportError::Hid(error.to_string()))?;
+            if read == 0 {
+                return Err(TransportError::Disconnected);
+            }
+            responses.push(response[1..].to_vec());
+        }
+        Ok(responses)
+    }
+}

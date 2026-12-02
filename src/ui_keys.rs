@@ -15,6 +15,15 @@ const fn a(label: &'static str, usage: u16) -> AssignableKey {
     }
 }
 
+/// Media/control assignments use the consumer-page usages the ACE68 firmware
+/// expects (e.g. Play/Pause = 0x00CD).
+const fn am(label: &'static str, usage: u16) -> AssignableKey {
+    AssignableKey {
+        label,
+        binding: KeyBinding::media(usage),
+    }
+}
+
 /// Keys offered in the assignment picker, grouped for the UI.
 pub const ASSIGNABLE: &[(&str, &[AssignableKey])] = &[
     (
@@ -136,13 +145,13 @@ pub const ASSIGNABLE: &[(&str, &[AssignableKey])] = &[
     (
         "Media",
         &[
-            a("VolUp", 128),
-            a("VolDown", 129),
-            a("Mute", 127),
-            a("Play/Pause", 205),
-            a("Stop", 183),
-            a("Prev", 182),
-            a("Next", 181),
+            am("VolUp", 0x00e9),
+            am("VolDown", 0x00ea),
+            am("Mute", 0x00e2),
+            am("Play/Pause", 0x00cd),
+            am("Stop", 0x00b7),
+            am("Prev", 0x00b6),
+            am("Next", 0x00b5),
         ],
     ),
     (
