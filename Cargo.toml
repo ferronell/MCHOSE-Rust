@@ -1,0 +1,18 @@
+[package]
+name = "mchose"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hidapi = "2.6.7"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[[bin]]
+name = "mchose-scan"
+path = "src/bin/mchose-scan.rs"
+
+[[bin]]
+name = "mchose-cli"
+path = "src/bin/mchose-cli.rs"
