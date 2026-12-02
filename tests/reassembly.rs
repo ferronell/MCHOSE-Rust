@@ -2,7 +2,7 @@ use mchose::protocol::{PacketCodec, ProtocolError};
 
 #[test]
 fn multi_packet_keymap_read_is_reassembled_in_order() {
-    let codec = PacketCodec::new(5);
+    let codec = PacketCodec::new(0);
     let payload = (0..20)
         .flat_map(|position| {
             let position = position as u16;
@@ -20,7 +20,7 @@ fn multi_packet_keymap_read_is_reassembled_in_order() {
 
 #[test]
 fn multi_packet_rejects_missing_or_out_of_order_packets() {
-    let codec = PacketCodec::new(5);
+    let codec = PacketCodec::new(0);
     let packets = codec.encode(131, 0, &[0xaa; 120]).unwrap();
     let mut reversed = packets.clone();
     reversed.reverse();
@@ -37,7 +37,7 @@ fn multi_packet_rejects_missing_or_out_of_order_packets() {
 
 #[test]
 fn oversized_length_byte_is_rejected() {
-    let codec = PacketCodec::new(5);
+    let codec = PacketCodec::new(0);
     let mut packet = codec.encode(3, 0, &[1]).unwrap().remove(0);
     packet[5] = 200;
     packet[62] = 255u8.wrapping_sub(

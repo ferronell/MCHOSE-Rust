@@ -10,7 +10,9 @@ pub const VENDOR_ID: u16 = 0x3837;
 pub const PRODUCT_ID: u16 = 0x3024;
 pub const BOOT_PRODUCT_ID: u16 = 0x3025;
 pub const VENDOR_USAGE_PAGE: u16 = 0xff00;
-pub const REPORT_ID: u8 = 5;
+/// The normal-mode MI_01 collection declares no HID report IDs, so WebHID and
+/// hidapi both use report ID 0. The same value seeds the vendor checksum.
+pub const REPORT_ID: u8 = 0;
 pub const FIRMWARE_MIN: u16 = 107;
 
 pub struct Key {

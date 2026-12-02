@@ -88,7 +88,7 @@ impl<T: Transport> KeyboardClient<T> {
     }
 
     pub fn firmware_version(&mut self) -> Result<u8, KeymapError> {
-        let packets = self.codec.packets.encode(130, 2, &[])?;
+        let packets = self.codec.packets.encode_version_query()?;
         let responses = self
             .transport
             .exchange(packets)
@@ -123,7 +123,9 @@ impl<T: Transport> KeyboardClient<T> {
             .transport
             .exchange(packets)
             .map_err(|error| KeymapError::Transport(error.to_string()))?;
-        let payload = PacketCodec::new(5)
+        let payload = self
+            .codec
+            .packets
             .decode_sequence(&responses)
             .map_err(|error| KeymapError::Transport(error.to_string()))?;
         if payload.is_empty() && !positions.is_empty() {

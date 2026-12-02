@@ -47,13 +47,13 @@ impl PacketCodec {
             let body = &payload[start..end];
             let mut packet = vec![0; PACKET_SIZE];
             packet[0] = command;
-            packet[1] = self.report_id;
-            packet[2] = layer_header;
+            packet[1] = layer_header;
+            packet[2] = 0;
             packet[3] = packet_count as u8;
             packet[4] = index as u8;
             packet[5] = body.len() as u8;
             packet[HEADER_SIZE..HEADER_SIZE + body.len()].copy_from_slice(body);
-            packet[CHECKSUM_INDEX] = checksum(&packet[..CHECKSUM_INDEX]);
+            packet[CHECKSUM_INDEX] = checksum(self.report_id, &packet[..CHECKSUM_INDEX]);
             packets.push(packet);
         }
         Ok(packets)
@@ -66,7 +66,7 @@ impl PacketCodec {
                 actual: packet.len(),
             });
         }
-        let expected = checksum(&packet[..CHECKSUM_INDEX]);
+        let expected = checksum(self.report_id, &packet[..CHECKSUM_INDEX]);
         let actual = packet[CHECKSUM_INDEX];
         if actual != expected {
             return Err(ProtocolError::Checksum { expected, actual });
@@ -106,12 +106,12 @@ impl PacketCodec {
                     actual: packet.len(),
                 });
             }
-            let expected = checksum(&packet[..CHECKSUM_INDEX]);
+            let expected = checksum(self.report_id, &packet[..CHECKSUM_INDEX]);
             let actual = packet[CHECKSUM_INDEX];
             if actual != expected {
                 return Err(ProtocolError::Checksum { expected, actual });
             }
-            if packet[3] != expected_count || packet[4] as usize != index || packet[2] != first[2] {
+            if packet[3] != expected_count || packet[4] as usize != index || packet[1] != first[1] {
                 return Err(ProtocolError::InvalidSequence);
             }
             let length = packet[5] as usize;
@@ -124,6 +124,16 @@ impl PacketCodec {
             payload.extend_from_slice(&packet[HEADER_SIZE..HEADER_SIZE + length]);
         }
         Ok(payload)
+    }
+
+    /// Encode the firmware-version query. The vendor implementation overrides
+    /// the payload length to 6 and writes the marker 107 into the checksum
+    /// slot instead of the normal CRC.
+    pub fn encode_version_query(self) -> Result<Vec<Vec<u8>>, ProtocolError> {
+        let mut packets = self.encode(130, 2, &[])?;
+        packets[0][5] = 6;
+        packets[0][CHECKSUM_INDEX] = 107;
+        Ok(packets)
     }
 
     /// Encode payload chunks aligned to a record size so a record never
@@ -153,19 +163,23 @@ impl PacketCodec {
             let body = &payload[start..end];
             let mut packet = vec![0; PACKET_SIZE];
             packet[0] = command;
-            packet[1] = self.report_id;
-            packet[2] = layer_header;
+            packet[1] = layer_header;
+            packet[2] = 0;
             packet[3] = packet_count as u8;
             packet[4] = index as u8;
             packet[5] = body.len() as u8;
             packet[HEADER_SIZE..HEADER_SIZE + body.len()].copy_from_slice(body);
-            packet[CHECKSUM_INDEX] = checksum(&packet[..CHECKSUM_INDEX]);
+            packet[CHECKSUM_INDEX] = checksum(self.report_id, &packet[..CHECKSUM_INDEX]);
             packets.push(packet);
         }
         Ok(packets)
     }
 }
 
-fn checksum(packet: &[u8]) -> u8 {
-    255u8.wrapping_sub(packet.iter().fold(0u8, |sum, byte| sum.wrapping_add(*byte)))
+fn checksum(report_id: u8, packet: &[u8]) -> u8 {
+    255u8.wrapping_sub(
+        packet
+            .iter()
+            .fold(report_id, |sum, byte| sum.wrapping_add(*byte)),
+    )
 }

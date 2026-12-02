@@ -3,6 +3,13 @@ use thiserror::Error;
 
 pub const MCHOSE_VENDOR_ID: u16 = 0x3837;
 pub const ACE68_V2_PRODUCT_ID: u16 = 0x3024;
+/// Normal-mode configuration interface for the ACE68 V2.
+/// The live board exposes this on `usage_page=1, usage=0` (MI_01); the
+/// `0xff00` collection only appears in boot/DFU mode (PID 0x3025).
+pub const ACE68_V2_CONFIG_USAGE_PAGE: u16 = 0x0001;
+pub const ACE68_V2_CONFIG_USAGE: u16 = 0x0000;
+
+/// Boot/DFU mode vendor collection.
 pub const VENDOR_USAGE_PAGE: u16 = 0xff00;
 
 #[derive(Debug, Error)]
@@ -25,11 +32,17 @@ pub struct DeviceInfo {
 }
 
 impl DeviceInfo {
-    /// Configuration is exposed on the vendor-defined interface, not the
-    /// ordinary keyboard input interface.
+    /// Configuration is exposed on a vendor-defined collection, not the
+    /// ordinary keyboard input interface. For the ACE68 V2 in normal mode
+    /// this is `usage_page=1, usage=0` on interface MI_01.
     pub fn model_id(&self) -> Option<&'static str> {
-        match (self.vendor_id, self.product_id, self.usage_page) {
-            (MCHOSE_VENDOR_ID, ACE68_V2_PRODUCT_ID, VENDOR_USAGE_PAGE) => Some("ace68_v2_iii"),
+        match (self.vendor_id, self.product_id, self.usage_page, self.usage) {
+            (
+                MCHOSE_VENDOR_ID,
+                ACE68_V2_PRODUCT_ID,
+                ACE68_V2_CONFIG_USAGE_PAGE,
+                ACE68_V2_CONFIG_USAGE,
+            ) => Some("ace68_v2_iii"),
             _ => None,
         }
     }
@@ -43,7 +56,11 @@ pub fn enumerate_keyboards() -> Result<Vec<DeviceInfo>, DeviceError> {
     let mut devices = api
         .device_list()
         .filter(|device| device.vendor_id() == MCHOSE_VENDOR_ID)
-        .filter(|device| device.usage_page() == VENDOR_USAGE_PAGE)
+        .filter(|device| {
+            (device.usage_page() == ACE68_V2_CONFIG_USAGE_PAGE
+                && device.usage() == ACE68_V2_CONFIG_USAGE)
+                || device.usage_page() == VENDOR_USAGE_PAGE
+        })
         .map(|device| DeviceInfo {
             path: device.path().to_string_lossy().into_owned(),
             vendor_id: device.vendor_id(),

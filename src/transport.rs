@@ -54,7 +54,7 @@ impl Transport for Emulator {
                 return Err(TransportError::InvalidReportLength(packet.len()));
             }
             let command = packet[0];
-            let header = packet[2];
+            let header = packet[1];
             let length = packet[5] as usize;
             if length > crate::protocol::MAX_PAYLOAD || 6 + length > crate::protocol::CHECKSUM_INDEX
             {
