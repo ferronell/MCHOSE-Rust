@@ -1,9 +1,11 @@
 pub mod ace68;
 pub mod advanced;
 pub mod app;
+pub mod custom_layers;
 pub mod device;
 pub mod func_config;
 pub mod keyboard;
+pub mod key_capture;
 pub mod keycodes;
 pub mod layers;
 pub mod macros;

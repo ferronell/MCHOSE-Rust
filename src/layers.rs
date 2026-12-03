@@ -73,13 +73,69 @@ impl LayerId {
         self.profile * LAYERS_PER_PROFILE + self.os * 2 + self.kind
     }
 
+    /// The custom (free) layer group: layers 12–15, which no profile uses.
+    ///
+    /// The firmware's keymap area is 16 areas of 512 bytes
+    /// (`0x08032000 + key*3 + layer*0x200`), and profiles only consume
+    /// `profile*4 + sub` for three profiles — 0–11. `FUN_08005718` stores the
+    /// Fn record's `LL` byte straight into the layer register with no clamp, so
+    /// pointing a key's hold at layer 12–15 gives a second, fully independent
+    /// Fn-style layer with no firmware patch and no software hook.
+    pub const fn is_custom(self) -> bool {
+        self.profile == CUSTOM_PROFILE
+    }
+
+    /// 0–3 for a custom layer, `None` otherwise.
+    pub const fn custom_slot(self) -> Option<u8> {
+        if self.is_custom() {
+            Some(self.os * 2 + self.kind)
+        } else {
+            None
+        }
+    }
+
     pub const fn os_label(self) -> &'static str {
+        if self.is_custom() {
+            return CUSTOM_LAYER_NAMES[(self.os * 2 + self.kind) as usize];
+        }
         if self.os == 0 { "Windows" } else { "macOS" }
     }
 
     pub const fn kind_label(self) -> &'static str {
-        if self.kind == 0 { "Base" } else { "Fn" }
+        if self.is_custom() {
+            "custom"
+        } else if self.kind == 0 {
+            "Base"
+        } else {
+            "Fn"
+        }
     }
+
+    /// "Custom B"-style label for a custom layer, `None` for a normal one.
+    pub fn custom_label(self) -> Option<&'static str> {
+        self.custom_slot().map(|slot| CUSTOM_LAYER_NAMES[slot as usize])
+    }
+}
+
+/// Display names for keymap layers 12–15, the areas no profile addresses.
+pub const CUSTOM_LAYER_NAMES: [&str; 4] = ["Custom A", "Custom B", "Custom C", "Custom D"];
+
+/// Pseudo-profile index the free layers are filed under. `index()` is
+/// `profile * LAYERS_PER_PROFILE + os * 2 + kind`, so profile 3 puts the four
+/// custom layers exactly at 12–15.
+pub const CUSTOM_PROFILE: u8 = PROFILE_COUNT;
+
+/// Every custom (free) layer id, index 12–15.
+pub const CUSTOM_LAYERS: [LayerId; 4] = [
+    LayerId::new(CUSTOM_PROFILE, 0, 0),
+    LayerId::new(CUSTOM_PROFILE, 0, 1),
+    LayerId::new(CUSTOM_PROFILE, 1, 0),
+    LayerId::new(CUSTOM_PROFILE, 1, 1),
+];
+
+/// The free keymap layer nearest to a custom slot: `Custom A`→12 … `Custom D`→15.
+pub const fn custom_layer_index(slot: u8) -> u8 {
+    (CUSTOM_PROFILE * LAYERS_PER_PROFILE) + slot
 }
 
 impl Default for LayerId {
@@ -150,6 +206,30 @@ impl Layer {
 
     pub fn mark_clean(&mut self) {
         self.original = self.records();
+    }
+
+    /// Replace the whole 384-byte map (staging a seed). The previous device
+    /// contents stay in `original`, so the change shows up as dirty and Apply
+    /// writes it like any other edit.
+    pub fn replace(&mut self, bytes: Vec<u8>) -> bool {
+        if bytes.len() != LAYER_SIZE {
+            return false;
+        }
+        self.bytes = bytes;
+        true
+    }
+
+    /// Indices whose record differs from the base layer passed in. Used by the
+    /// custom-layer editor: a custom layer is a copy of a base layer plus the
+    /// user's overrides.
+    pub fn indices_differing_from(&self, reference: &Layer) -> Vec<usize> {
+        let current = self.records();
+        current
+            .iter()
+            .enumerate()
+            .filter(|(index, record)| reference.record(*index) != Some(**record))
+            .map(|(index, _)| index)
+            .collect()
     }
 
     /// The record the device held when this layer was read.
@@ -262,6 +342,17 @@ mod tests {
         bytes[11] = 0x00;
         let layer = Layer::from_bytes(LayerId::default(), bytes).unwrap();
         assert_eq!(layer.record(3), Some([0x30, 0xcd, 0x00]));
+    }
+
+    #[test]
+    fn custom_layers_map_exactly_to_the_free_firmware_areas() {
+        assert_eq!(CUSTOM_PROFILE, 3);
+        assert_eq!(CUSTOM_LAYERS.map(LayerId::index), [12, 13, 14, 15]);
+        for (slot, id) in CUSTOM_LAYERS.iter().enumerate() {
+            assert!(id.is_custom());
+            assert_eq!(id.custom_slot(), Some(slot as u8));
+            assert_eq!(id.custom_label(), Some(CUSTOM_LAYER_NAMES[slot]));
+        }
     }
 
     #[test]

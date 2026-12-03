@@ -11,9 +11,11 @@
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 
 use crate::ace68::{Ace68Hid, KeyRecord};
+use crate::custom_layers::{self, HoldBinding};
 use crate::func_config::{FuncConfig, Rgb};
+use crate::key_capture::{Capture, KeyEvent};
 use crate::keycodes;
-use crate::layers::{Layer, LayerId, LayerSet, PROFILE_COUNT};
+use crate::layers::{CUSTOM_LAYER_NAMES, CUSTOM_LAYERS, Layer, LayerId, LayerSet, PROFILE_COUNT};
 use crate::travel::{RT_AREA_SIZE, TravelMap};
 use crate::ui_layout::ROWS;
 
@@ -60,7 +62,9 @@ enum Tab {
     Performance,
     Switches,
     Advanced,
+    CustomFn,
     Macros,
+    Verify,
 }
 
 /// A key plus a delay, as edited in the macro action list. Modifiers are
@@ -100,6 +104,15 @@ pub struct MchoseApp {
     picker_filter: String,
     status: String,
     confirm_reset: bool,
+    /// MT area of the active profile as last read; staged bind/unbind edits
+    /// live here until Apply, exactly like the other advanced-key areas.
+    /// Custom-layer staging: which custom layer the bind form targets.
+    bind_layer_slot: u8,
+    bind_trigger: Option<u8>,
+    bind_delay_ms: u16,
+    /// Live key-output capture, started on demand.
+    capture: Option<Capture>,
+    capture_log: Vec<KeyEvent>,
 }
 
 impl Default for MchoseApp {
@@ -130,6 +143,11 @@ impl Default for MchoseApp {
             picker_filter: String::new(),
             status: "Select a key to remap it.".into(),
             confirm_reset: false,
+            bind_layer_slot: 1,
+            bind_trigger: None,
+            bind_delay_ms: custom_layers::DEFAULT_HOLD_MS,
+            capture: None,
+            capture_log: Vec::new(),
         }
     }
 }
@@ -137,6 +155,22 @@ impl Default for MchoseApp {
 impl MchoseApp {
     pub fn new() -> Self {
         let mut app = Self::default();
+        // Lets a screenshot/verification run open on a specific tab
+        // (`MCHOSE_UI_TAB=customfn|verify|…`) instead of always on Keys.
+        app.tab = match std::env::var("MCHOSE_UI_TAB")
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "lighting" => Tab::Lighting,
+            "performance" => Tab::Performance,
+            "switches" => Tab::Switches,
+            "advanced" => Tab::Advanced,
+            "macros" => Tab::Macros,
+            "verify" => Tab::Verify,
+            "customfn" | "custom" | "custom_fn" => Tab::CustomFn,
+            _ => Tab::Keys,
+        };
         app.connect();
         app
     }
@@ -161,25 +195,54 @@ impl MchoseApp {
             return;
         };
         self.active_profile = hid.active_profile().unwrap_or(0);
-        // Keep the layer selector on the profile that is actually in use.
-        self.layer_id = LayerId::new(self.active_profile, self.layer_id.os, self.layer_id.kind);
+        // Keep the layer selector on the profile that is actually in use, but
+        // never yank the user off a custom layer (12–15) they are editing.
+        if !self.layer_id.is_custom() {
+            self.layer_id = LayerId::new(self.active_profile, self.layer_id.os, self.layer_id.kind);
+        }
 
         let mut set = LayerSet::new();
-        let mut failures = 0usize;
-        for profile in 0..PROFILE_COUNT {
-            for os in 0..2u8 {
-                for kind in 0..2u8 {
-                    let id = LayerId::new(profile, os, kind);
-                    match hid.read_layer(id.index()) {
-                        Ok(bytes) => {
-                            if let Some(layer) = Layer::from_bytes(id, bytes) {
-                                set.insert(layer);
+        let mut failures: Vec<String> = Vec::new();
+        // Reading 16 areas back to back can catch a stale ACK from a write that
+        // is still settling; one retry pass clears that without hiding a real
+        // failure (a genuinely unreadable area fails twice).
+        for attempt in 0..2 {
+            failures.clear();
+            for profile in 0..PROFILE_COUNT {
+                for os in 0..2u8 {
+                    for kind in 0..2u8 {
+                        let id = LayerId::new(profile, os, kind);
+                        match hid.read_layer(id.index()) {
+                            Ok(bytes) => {
+                                if let Some(layer) = Layer::from_bytes(id, bytes) {
+                                    set.insert(layer);
+                                }
+                            }
+                            Err(error) => {
+                                failures.push(format!("profile layer {}: {error}", id.index()))
                             }
                         }
-                        Err(_) => failures += 1,
                     }
                 }
             }
+            // Layers 12–15 are not part of any profile but are ordinary keymap
+            // areas the firmware accepts writes to, so surface them alongside.
+            for id in CUSTOM_LAYERS {
+                match hid.read_layer(id.index()) {
+                    Ok(bytes) => {
+                        if let Some(layer) = Layer::from_bytes(id, bytes) {
+                            set.insert(layer);
+                        }
+                    }
+                    Err(error) => {
+                        failures.push(format!("custom layer {}: {error}", id.index()))
+                    }
+                }
+            }
+            if failures.is_empty() || attempt == 1 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(120));
         }
         self.layers = set;
         self.reload_profile_config();
@@ -187,14 +250,18 @@ impl MchoseApp {
         self.reload_advanced();
         self.reload_macros();
 
-        self.status = if failures == 0 {
+        self.status = if failures.is_empty() {
             format!(
                 "Connected — {} layers read, profile {} active.",
                 self.layers.ids().len(),
                 self.active_profile + 1
             )
         } else {
-            format!("Connected, but {failures} layer(s) failed to read.")
+            format!(
+                "Connected, but {} layer(s) failed to read: {}",
+                failures.len(),
+                failures.join("; ")
+            )
         };
     }
 
@@ -271,6 +338,124 @@ impl MchoseApp {
         crate::models::ace68_v2::key_index(position)
     }
 
+    // ---------- custom Fn layers (12–15) ----------
+
+    /// Base layer and MT area the custom-layer tools edit — both are the
+    /// staged copies, so a bind shows up as dirty and commits on Apply.
+    /// The base layer is read from the layer set itself rather than cached, so
+    /// an edit made on the Keys tab is never overwritten by a stale copy.
+    fn custom_inputs(&self) -> Option<(&[u8], &[u8])> {
+        let base = self.base_layer()?;
+        let mt = self.mt.as_deref()?;
+        Some((base, mt))
+    }
+
+    /// The active profile's Windows base layer, as currently staged.
+    fn base_layer(&self) -> Option<&[u8]> {
+        Some(self.layers.get(LayerId::new(self.active_profile, 0, 0))?.bytes())
+    }
+
+    /// The staged base layer as an owned copy, for editing.
+    fn base_bytes(&self) -> Option<Vec<u8>> {
+        self.base_layer().map(|bytes| bytes.to_vec())
+    }
+
+    fn custom_bindings(&self) -> Vec<HoldBinding> {
+        match self.custom_inputs() {
+            Some((base, mt)) => custom_layers::bindings(base, mt),
+            None => Vec::new(),
+        }
+    }
+
+    /// Reverse lookup: keymap record index → the printed key name.
+    fn index_label(&self, index: usize) -> String {
+        for row in ROWS {
+            for key in *row {
+                if self.index_at(key.position) == Some(index) {
+                    return format!("{}", key.label);
+                }
+            }
+        }
+        format!("idx {index}")
+    }
+
+    /// Stage a bind: trigger key holds `slot`'s custom layer.
+    fn stage_bind(&mut self, position: u8, slot: u8) -> Result<(), String> {
+        let Some(index) = self.index_at(position) else {
+            return Err("that key is not addressable on the base layer".into());
+        };
+        let layer = crate::layers::custom_layer_index(slot);
+        let mut base = self.base_bytes().ok_or("connect the keyboard first")?;
+        let mut mt = self
+            .mt
+            .clone()
+            .ok_or("the MT area was not read from the board")?;
+        let bound = custom_layers::bind(&mut base, &mut mt, index, layer, self.bind_delay_ms)?;
+        self.mt = Some(mt);
+        if let Some(layer) = self.layers.get_mut(LayerId::new(self.active_profile, 0, 0)) {
+            layer.replace(base);
+        }
+        self.status = format!(
+            "Staged: {} holds {} (MT slot {}). Apply to write it.",
+            self.index_label(bound.trigger_index),
+            CUSTOM_LAYER_NAMES[slot as usize],
+            bound.slot
+        );
+        Ok(())
+    }
+
+    /// Stage an unbind: the trigger goes back to its real key.
+    fn stage_unbind(&mut self, index: usize) -> Result<(), String> {
+        let mut base = self.base_bytes().ok_or("connect the keyboard first")?;
+        let mut mt = self
+            .mt
+            .clone()
+            .ok_or("the MT area was not read from the board")?;
+        let restored = custom_layers::unbind(&mut base, &mut mt, index)?;
+        self.mt = Some(mt);
+        if let Some(layer) = self.layers.get_mut(LayerId::new(self.active_profile, 0, 0)) {
+            layer.replace(base);
+        }
+        self.status = format!(
+            "Staged: {} restored to {:02x?}. Apply to write it.",
+            self.index_label(index),
+            restored
+        );
+        Ok(())
+    }
+
+    /// Stage a seed: copy the base layer into a custom layer so unbound keys
+    /// keep their normal output while the layer is held.
+    fn stage_seed(&mut self, slot: u8) -> Result<(), String> {
+        let base = self.base_bytes().ok_or("connect the keyboard first")?;
+        let id = crate::layers::CUSTOM_LAYERS[slot as usize];
+        let Some(layer) = self.layers.get_mut(id) else {
+            return Err("custom layer was not read from the board".into());
+        };
+        let mut seeded = layer.bytes().to_vec();
+        if !custom_layers::seed(&mut seeded, &base) {
+            return Err("layer buffers are the wrong size".into());
+        }
+        layer.replace(seeded);
+        self.status = format!(
+            "Staged: {} seeded from the base layer with Fn repointed at the stock layer. Apply to write it.",
+            CUSTOM_LAYER_NAMES[slot as usize]
+        );
+        Ok(())
+    }
+
+    /// Records where a custom layer overrides the base layer it was seeded from.
+    fn custom_overrides(&self, slot: u8) -> Vec<usize> {
+        let Some(base) = self.base_layer() else {
+            return Vec::new();
+        };
+        let id = crate::layers::CUSTOM_LAYERS[slot as usize];
+        let Some(layer) = self.layers.get(id) else {
+            return Vec::new();
+        };
+        custom_layers::differing_indices(layer.bytes(), base)
+    }
+
     fn record_at(&self, position: u8) -> Option<[u8; 3]> {
         let index = self.index_at(position)?;
         self.current_layer()?.record(index)
@@ -315,6 +500,14 @@ impl MchoseApp {
         }
         let mut notes: Vec<String> = Vec::new();
 
+        // The MT area must land before any keymap record that points at a slot
+        // in it, so a freshly bound trigger never references an empty slot.
+        if self.advanced_dirty() {
+            match self.apply_advanced() {
+                Ok(()) => notes.push("advanced keys written".into()),
+                Err(error) => notes.push(error),
+            }
+        }
         match self.apply_layers() {
             Ok(0) => {}
             Ok(count) => notes.push(format!("{count} key(s) written")),
@@ -329,12 +522,6 @@ impl MchoseApp {
         if self.travel_dirty() {
             match self.apply_travel() {
                 Ok(count) => notes.push(format!("{count} switch record(s) written")),
-                Err(error) => notes.push(error),
-            }
-        }
-        if self.advanced_dirty() {
-            match self.apply_advanced() {
-                Ok(()) => notes.push("advanced keys written".into()),
                 Err(error) => notes.push(error),
             }
         }
@@ -580,11 +767,13 @@ impl MchoseApp {
         ui.horizontal(|ui| {
             for (label, tab) in [
                 ("Keys", Tab::Keys),
+                ("Custom Fn", Tab::CustomFn),
                 ("Lighting", Tab::Lighting),
                 ("Performance", Tab::Performance),
                 ("Switches", Tab::Switches),
                 ("Advanced", Tab::Advanced),
                 ("Macros", Tab::Macros),
+                ("Verify", Tab::Verify),
             ] {
                 if ui.selectable_label(self.tab == tab, label).clicked() {
                     self.tab = tab;
@@ -602,6 +791,17 @@ impl MchoseApp {
                             self.selected_key = None;
                             self.selected_index = None;
                         }
+                    }
+                }
+                ui.separator();
+                for id in CUSTOM_LAYERS {
+                    let Some(label) = id.custom_label() else {
+                        continue;
+                    };
+                    if ui.selectable_label(self.layer_id == id, label).clicked() {
+                        self.layer_id = id;
+                        self.selected_key = None;
+                        self.selected_index = None;
                     }
                 }
             }
@@ -647,7 +847,7 @@ impl MchoseApp {
     /// label the way the vendor UI prints two legends per cap. `None` when the
     /// Fn layer holds the same record as the base layer.
     fn fn_label(&self, position: u8) -> Option<String> {
-        if self.layer_id.kind != 0 {
+        if self.layer_id.kind != 0 || self.layer_id.is_custom() {
             return None;
         }
         let index = self.index_at(position)?;
@@ -1290,18 +1490,37 @@ impl MchoseApp {
             });
         }
 
-        // ---------- Fully onboard Caps + key ----------
-        ui.collapsing("Caps + key (onboard)", |ui| {
+        // ---------- Second Fn-style layer on any key ----------
+        ui.collapsing("Hold a custom layer on any key", |ui| {
+            let bound = self.custom_bindings();
+            ui.label(
+                RichText::new(match bound.len() {
+                    0 => "No key holds a custom layer yet. Layers 12–15 are free: bind any key to hold one and it becomes a second, independent Fn.".to_string(),
+                    n => format!(
+                        "{n} key(s) hold a custom layer: {}",
+                        bound
+                            .iter()
+                            .map(|binding| format!(
+                                "{} → {}",
+                                self.index_label(binding.trigger_index),
+                                CUSTOM_LAYER_NAMES[binding.custom_slot() as usize]
+                            ))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                })
+                .small()
+                .color(Color32::GRAY),
+            );
             ui.label(
                 RichText::new(
-                    "Caps already holds Fn on this keyboard. Assign the selected key on Keys → Windows Fn; that binding is stored on the keyboard and works with this app closed. Firmware limitation: Fn+key and Caps+key share that record, so they cannot be independent without software.",
+                    "Onboard — stored in the board's own flash via MT + `f0 ff 12..15`, no firmware patch and no background software. Edit the layer contents on the Keys tab.",
                 )
                 .small()
                 .color(Color32::GRAY),
             );
-            if ui.button("Open this key's Windows Fn binding").clicked() {
-                self.layer_id = LayerId::new(self.active_profile, 0, 1);
-                self.tab = Tab::Keys;
+            if ui.button("Open Custom Fn tab").clicked() {
+                self.tab = Tab::CustomFn;
             }
         });
 
@@ -1313,6 +1532,280 @@ impl MchoseApp {
             .small()
             .color(Color32::GRAY),
         );
+    }
+
+    // ---------- Custom Fn layers (keymap areas 12–15) ----------
+
+    fn custom_fn_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Custom Fn layers");
+        ui.label(
+            RichText::new(
+                "The firmware's keymap holds 16 areas but profiles only use 0–11. Areas 12–15 are free, and the Fn record `f0 ff LL` takes its layer index with no clamp — so binding a key as MT(tap = itself, hold = 12–15) gives a second, fully independent Fn. Everything here is stored in the board's flash: no firmware patch, no background software.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        ui.add_space(8.0);
+
+        if self.hid.is_none() {
+            ui.label("Connect the keyboard to read the free layers.");
+            return;
+        }
+
+        // ---------------- existing bindings ----------------
+        ui.heading(RichText::new("Keys holding a layer").size(16.0));
+        let bound = self.custom_bindings();
+        if bound.is_empty() {
+            ui.label("None yet — nothing on this profile maps a key to a custom layer.");
+        } else {
+            egui::Grid::new("custom_bindings")
+                .num_columns(5)
+                .striped(true)
+                .show(ui, |ui| {
+                    ui.label(RichText::new("Trigger").strong());
+                    ui.label(RichText::new("Holds").strong());
+                    ui.label(RichText::new("Tap").strong());
+                    ui.label(RichText::new("MT slot").strong());
+                    ui.label("");
+                    ui.end_row();
+                    for binding in &bound {
+                        ui.label(self.index_label(binding.trigger_index));
+                        ui.label(CUSTOM_LAYER_NAMES[binding.custom_slot() as usize]);
+                        ui.label(
+                            name_record(binding.tap).unwrap_or_else(|| "?".into()),
+                        );
+                        ui.label(format!("{}", binding.slot));
+                        if ui.button("Unbind").clicked() {
+                            match self.stage_unbind(binding.trigger_index) {
+                                Ok(()) => {}
+                                Err(error) => self.status = error,
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
+        }
+        ui.add_space(10.0);
+
+        // ---------------- bind a new trigger ----------------
+        ui.heading(RichText::new("Bind a key").size(16.0));
+        ui.label(
+            RichText::new(
+                "Pick a physical key and the custom layer it should hold while pressed. Tapping the key keeps its normal output; holding it switches the rest of the keyboard.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        let mut do_bind = false;
+        ui.horizontal(|ui| {
+            ui.label("Key");
+            egui::ComboBox::from_id_salt("bind_trigger")
+                .selected_text(
+                    self.bind_trigger
+                        .map(|position| {
+                            ROWS.iter()
+                                .flat_map(|row| row.iter())
+                                .find(|key| key.position == position)
+                                .map(|key| key.label.to_string())
+                                .unwrap_or_else(|| format!("key {position}"))
+                        })
+                        .unwrap_or_else(|| "— select —".into()),
+                )
+                .show_ui(ui, |ui| {
+                    for row in ROWS {
+                        for key in *row {
+                            if self.index_at(key.position).is_none() {
+                                continue;
+                            }
+                            ui.selectable_value(
+                                &mut self.bind_trigger,
+                                Some(key.position),
+                                key.label,
+                            );
+                        }
+                    }
+                });
+            ui.separator();
+            ui.label("Holds");
+            egui::ComboBox::from_id_salt("bind_layer")
+                .selected_text(CUSTOM_LAYER_NAMES[self.bind_layer_slot as usize])
+                .show_ui(ui, |ui| {
+                    for (slot, name) in CUSTOM_LAYER_NAMES.iter().enumerate() {
+                        ui.selectable_value(&mut self.bind_layer_slot, slot as u8, *name);
+                    }
+                });
+            ui.separator();
+            ui.label("Hold delay");
+            ui.add(
+                egui::DragValue::new(&mut self.bind_delay_ms)
+                    .range(50..=2550)
+                    .suffix(" ms"),
+            );
+            ui.separator();
+            do_bind = ui.button("Stage bind").clicked();
+        });
+        if do_bind {
+            match self.bind_trigger {
+                Some(position) => {
+                    let slot = self.bind_layer_slot;
+                    if let Err(error) = self.stage_bind(position, slot) {
+                        self.status = format!("Bind failed: {error}");
+                    }
+                }
+                None => self.status = "Select a key to bind first.".into(),
+            }
+        }
+        ui.add_space(10.0);
+
+        // ---------------- layer contents ----------------
+        ui.heading(RichText::new("Layer contents").size(16.0));
+        ui.label(
+            RichText::new(
+                "A custom layer starts as a copy of your base layer, so keys you don't redefine keep working. Seed one, then edit it on the Keys tab with the Custom A–D layer buttons.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        ui.add_space(4.0);
+        egui::Grid::new("custom_layers")
+            .num_columns(4)
+            .striped(true)
+            .show(ui, |ui| {
+                ui.label(RichText::new("Layer").strong());
+                ui.label(RichText::new("Keymap area").strong());
+                ui.label(RichText::new("Differs from base").strong());
+                ui.label("");
+                ui.end_row();
+                for (slot, name) in CUSTOM_LAYER_NAMES.iter().enumerate() {
+                    let slot = slot as u8;
+                    let overrides = self.custom_overrides(slot).len();
+                    ui.label(*name);
+                    ui.label(format!("{}", crate::layers::custom_layer_index(slot)));
+                    ui.label(if overrides == 0 {
+                        "none".to_string()
+                    } else {
+                        format!("{overrides} key(s)")
+                    });
+                    ui.horizontal(|ui| {
+                        if ui.button("Seed from base").clicked()
+                            && let Err(error) = self.stage_seed(slot)
+                        {
+                            self.status = format!("Seed failed: {error}");
+                        }
+                        if ui.button("Edit").clicked() {
+                            self.layer_id = crate::layers::CUSTOM_LAYERS[slot as usize];
+                            self.selected_key = None;
+                            self.selected_index = None;
+                            self.tab = Tab::Keys;
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
+        ui.add_space(8.0);
+        ui.label(
+            RichText::new(
+                "Seeding rewrites the physical Fn key inside that layer to point at the stock Fn layer (5), so Fn+key still works while the custom layer is held. Changes are staged — press Apply to write them.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+    }
+
+    // ---------- Verify (live key output) ----------
+
+    fn verify_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Verify key output");
+        ui.label(
+            RichText::new(
+                "A global low-level keyboard hook. This is the only way to prove a layer mapping fires — and the scan code is what proves it happened inside the keyboard: a real Numpad 7 arrives as `scan=0x47`, while a software remapper leaves the physical key's `scan=0x02` in the stream.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        ui.add_space(8.0);
+
+        let running = self.capture.as_ref().is_some_and(Capture::is_running);
+        ui.horizontal(|ui| {
+            if running {
+                if ui.button("Stop capture").clicked() {
+                    if let Some(capture) = self.capture.take() {
+                        capture.stop();
+                    }
+                    self.status = "Key capture stopped.".into();
+                }
+                if ui.button("Clear log").clicked() {
+                    if let Some(capture) = self.capture.as_ref() {
+                        capture.clear();
+                    }
+                    self.capture_log.clear();
+                }
+                ui.label(
+                    RichText::new("● capturing")
+                        .color(Color32::from_rgb(0x66, 0xbb, 0x6a)),
+                );
+            } else if ui.button("Start capture").clicked() {
+                let capture = Capture::start();
+                if capture.is_running() {
+                    self.capture_log.clear();
+                    self.capture = Some(capture);
+                    self.status = "Key capture started — press keys, anywhere.".into();
+                } else {
+                    self.status = "Could not install the keyboard hook.".into();
+                }
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(format!("{} event(s)", self.capture_log.len()));
+            });
+        });
+        ui.add_space(6.0);
+
+        ui.label(
+            RichText::new(
+                "Test recipe: press `1` (scan 0x02), then hold your custom trigger and press `1`. If the second one shows `scan=0x47` the mapping is in the board's firmware, not in software.",
+            )
+            .small()
+            .color(Color32::GRAY),
+        );
+        ui.add_space(6.0);
+
+        egui::Frame::new()
+            .fill(Color32::from_rgb(0x0e, 0x11, 0x14))
+            .inner_margin(8.0)
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(320.0)
+                    .stick_to_bottom(true)
+                    .show(ui, |ui| {
+                        if self.capture_log.is_empty() {
+                            ui.label(
+                                RichText::new("no events yet")
+                                    .monospace()
+                                    .color(Color32::DARK_GRAY),
+                            );
+                        }
+                        for event in &self.capture_log {
+                            let note = crate::key_capture::scan_note(event.scan);
+                            let colour = if note.contains("impossible to fake") {
+                                Color32::from_rgb(0x8e, 0xd0, 0x8e)
+                            } else if note.contains("synthetic") {
+                                Color32::from_rgb(0x7a, 0x7a, 0x8a)
+                            } else if note.contains("remapper") {
+                                Color32::from_rgb(0xd0, 0xa0, 0x4a)
+                            } else {
+                                Color32::from_rgb(0xc8, 0xc8, 0xc8)
+                            };
+                            ui.label(RichText::new(event.render()).monospace().color(colour));
+                            if !note.is_empty() {
+                                ui.label(
+                                    RichText::new(format!("           ↳ {note}"))
+                                        .small()
+                                        .color(Color32::DARK_GRAY),
+                                );
+                            }
+                        }
+                    });
+            });
     }
 
     // ---------- Macros ----------
@@ -1801,6 +2294,36 @@ fn record_editor(ui: &mut egui::Ui, record: &mut KeyRecord) {
 
 impl eframe::App for MchoseApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if let Some(capture) = self.capture.as_ref() {
+            let trace = std::env::var("MCHOSE_CAPTURE_TRACE").is_ok();
+            let events = capture.drain();
+            if !events.is_empty() {
+                eprintln!("[capture] drained {} event(s)", events.len());
+                self.capture_log.extend(events);
+            }
+            // The Verify tab is explicitly live. Without a repaint request,
+            // eframe becomes idle and stops calling update() before the hook's
+            // event queue can be drained, leaving a running capture with a
+            // permanently empty log.
+            if capture.is_running() && self.tab == Tab::Verify {
+                ctx.request_repaint_after(std::time::Duration::from_millis(33));
+            }
+            if trace {
+                // A one-line heartbeat makes "the hook is silent" and "the UI
+                // is not polling" distinguishable without a debugger.
+                static TICKS: std::sync::atomic::AtomicU64 =
+                    std::sync::atomic::AtomicU64::new(0);
+                let tick = TICKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if tick % 90 == 0 {
+                    eprintln!(
+                        "[capture] hits={} log={} running={}",
+                        capture.callback_hits(),
+                        self.capture_log.len(),
+                        capture.is_running()
+                    );
+                }
+            }
+        }
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.add_space(8.0);
             self.top_bar(ui);
@@ -1829,11 +2352,13 @@ impl eframe::App for MchoseApp {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| match self.tab {
                     Tab::Keys => self.keyboard_view(ui),
+                    Tab::CustomFn => self.custom_fn_tab(ui),
                     Tab::Lighting => self.lighting_tab(ui),
                     Tab::Performance => self.performance_tab(ui),
                     Tab::Switches => self.switches_tab(ui),
                     Tab::Advanced => self.advanced_tab(ui),
                     Tab::Macros => self.macros_tab(ui),
+                    Tab::Verify => self.verify_tab(ui),
                 });
             });
         self.picker(ctx);
