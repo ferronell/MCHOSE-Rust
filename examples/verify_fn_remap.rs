@@ -7,7 +7,11 @@ fn main() {
     let layer = 4; // Windows base, profile 1
     let index = 46; // CapsLock position
     let original = hid.read_layer(layer).expect("read layer");
-    let original_rec = [original[index * 3], original[index * 3 + 1], original[index * 3 + 2]];
+    let original_rec = [
+        original[index * 3],
+        original[index * 3 + 1],
+        original[index * 3 + 2],
+    ];
     println!("original record {index}: {:02x?}", original_rec);
 
     let fn_record = KeyRecord {
@@ -22,7 +26,10 @@ fn main() {
         &[0x32, 0x01, 0x00],
         "Fn remap did not stick"
     );
-    println!("Fn remap verified: {:02x?}", &back[index * 3..index * 3 + 3]);
+    println!(
+        "Fn remap verified: {:02x?}",
+        &back[index * 3..index * 3 + 3]
+    );
 
     let restore = KeyRecord {
         key_type: original_rec[0],

@@ -6,7 +6,10 @@ fn main() {
     let hid = Ace68Hid::open_for_app().expect("open");
     let profile = hid.active_profile().unwrap_or(0);
     let original = hid.read_macros(profile).expect("read");
-    println!("profile {profile}, original nonzero = {}", original.iter().filter(|b| **b != 0).count());
+    println!(
+        "profile {profile}, original nonzero = {}",
+        original.iter().filter(|b| **b != 0).count()
+    );
 
     let area = mchose::macros::pack_area(&mchose::macros::parse_area(&original).unwrap()).unwrap();
     let offset = profile as u16 * 2048;
@@ -25,12 +28,29 @@ fn main() {
     std::thread::sleep(std::time::Duration::from_millis(400));
     match hid.read_macros(profile) {
         Ok(back) => {
-            println!("full read after writes: {} bytes, matches packed = {}", back.len(), back == area);
-            let diff: Vec<usize> = back.iter().zip(area.iter()).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
-            println!("differing bytes: {} (first {:?})", diff.len(), &diff[..diff.len().min(16)]);
+            println!(
+                "full read after writes: {} bytes, matches packed = {}",
+                back.len(),
+                back == area
+            );
+            let diff: Vec<usize> = back
+                .iter()
+                .zip(area.iter())
+                .enumerate()
+                .filter(|(_, (a, b))| a != b)
+                .map(|(i, _)| i)
+                .collect();
+            println!(
+                "differing bytes: {} (first {:?})",
+                diff.len(),
+                &diff[..diff.len().min(16)]
+            );
         }
         Err(e) => println!("full read failed: {e}"),
     }
     hid.write_macros(profile, &original).expect("restore");
-    println!("restored: {}", hid.read_macros(profile).unwrap() == original);
+    println!(
+        "restored: {}",
+        hid.read_macros(profile).unwrap() == original
+    );
 }

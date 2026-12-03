@@ -8,7 +8,11 @@ fn main() {
     for profile in 0..3u8 {
         match hid.read_macros(profile) {
             Ok(raw) => {
-                println!("profile {profile}: {} bytes, nonzero={}", raw.len(), raw.iter().filter(|b| **b != 0).count());
+                println!(
+                    "profile {profile}: {} bytes, nonzero={}",
+                    raw.len(),
+                    raw.iter().filter(|b| **b != 0).count()
+                );
                 for (i, chunk) in raw.chunks(56).enumerate() {
                     if chunk.iter().any(|b| *b != 0) {
                         println!("  {:04x}: {:02x?}", i * 56, chunk);

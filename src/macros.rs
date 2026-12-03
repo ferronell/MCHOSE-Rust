@@ -47,7 +47,11 @@ pub enum MacroAction {
     /// Wait this many milliseconds (values below 5 are not stored).
     Delay(u16),
     /// Press or release a keyboard-page key, with optional modifier bits.
-    Key { usage: u8, modifiers: u8, down: bool },
+    Key {
+        usage: u8,
+        modifiers: u8,
+        down: bool,
+    },
     /// Press or release a modifier (HID usage 224..=231).
     Modifier { usage: u8, down: bool },
     /// Press or release a mouse button.
@@ -95,7 +99,11 @@ pub struct MacroSlot {
 
 impl Default for MacroSlot {
     fn default() -> Self {
-        Self { name: String::new(), kind: MacroKind::OneShot, actions: Vec::new() }
+        Self {
+            name: String::new(),
+            kind: MacroKind::OneShot,
+            actions: Vec::new(),
+        }
     }
 }
 
@@ -143,7 +151,11 @@ fn encode_record(action: Option<MacroAction>, delay_ms: u16, is_end: bool) -> [u
     match action {
         None => {}
         Some(MacroAction::Delay(_)) => {}
-        Some(MacroAction::Key { usage, modifiers, down }) => {
+        Some(MacroAction::Key {
+            usage,
+            modifiers,
+            down,
+        }) => {
             if down {
                 flags |= FLAG_DOWN;
             }
@@ -160,7 +172,11 @@ fn encode_record(action: Option<MacroAction>, delay_ms: u16, is_end: bool) -> [u
                 flags |= FLAG_DOWN;
             }
             flags |= ACTION_MODIFIER;
-            code = if (224..=231).contains(&usage) { 1 << (usage - 224) } else { 0 };
+            code = if (224..=231).contains(&usage) {
+                1 << (usage - 224)
+            } else {
+                0
+            };
         }
         Some(MacroAction::Mouse { button, down }) => {
             if down {
@@ -188,11 +204,17 @@ fn decode_record(bytes: &[u8]) -> Option<(Option<u16>, Option<MacroAction>, bool
     let action = match flags & 0x3f {
         0 => None,
         ACTION_MOUSE => Some(MacroAction::Mouse { button: code, down }),
-        ACTION_KEY => (code > 0).then_some(MacroAction::Key { usage: code, modifiers: 0, down }),
+        ACTION_KEY => (code > 0).then_some(MacroAction::Key {
+            usage: code,
+            modifiers: 0,
+            down,
+        }),
         ACTION_MODIFIER => {
             let bit = code.trailing_zeros();
-            (code > 0 && code.count_ones() == 1 && bit < 8)
-                .then_some(MacroAction::Modifier { usage: 224 + bit as u8, down })
+            (code > 0 && code.count_ones() == 1 && bit < 8).then_some(MacroAction::Modifier {
+                usage: 224 + bit as u8,
+                down,
+            })
         }
         _ => None,
     };
@@ -238,8 +260,7 @@ pub fn encode_actions(actions: &[MacroAction]) -> Vec<u8> {
                     Some(MacroAction::Delay(ms)) => Some(*ms),
                     _ => None,
                 };
-                let is_end = i + 1 == events.len()
-                    || (trailing.is_some() && i + 2 == events.len());
+                let is_end = i + 1 == events.len() || (trailing.is_some() && i + 2 == events.len());
                 out.extend_from_slice(&encode_record(Some(action), trailing.unwrap_or(0), is_end));
                 i += 1 + usize::from(trailing.is_some());
             }
@@ -306,7 +327,10 @@ pub fn pack_area(slots: &[MacroSlot]) -> Result<Vec<u8>, MacroError> {
     let cloud_offset = (HEADER_SIZE + bodies.len()) as u16;
     let total = cloud_offset as usize + MACRO_SLOT_COUNT * CLOUD_INFO_SIZE;
     if total > MACRO_AREA_SIZE {
-        return Err(MacroError::Overflow { needed: total, available: MACRO_AREA_SIZE });
+        return Err(MacroError::Overflow {
+            needed: total,
+            available: MACRO_AREA_SIZE,
+        });
     }
 
     let mut area = vec![0u8; MACRO_AREA_SIZE];
@@ -334,13 +358,21 @@ pub fn parse_area(area: &[u8]) -> Result<Vec<MacroSlot>, MacroError> {
     let mut slots = Vec::with_capacity(MACRO_SLOT_COUNT);
     for index in 0..MACRO_SLOT_COUNT {
         let offset = le16([area[2 * index], area[2 * index + 1]]) as usize;
-        let kind = if typed_header { MacroKind::from_u8(area[34 + index]) } else { MacroKind::OneShot };
+        let kind = if typed_header {
+            MacroKind::from_u8(area[34 + index])
+        } else {
+            MacroKind::OneShot
+        };
         let actions = if offset >= HEADER_SIZE && offset + 4 <= area.len() {
             decode_actions(area, offset)
         } else {
             Vec::new()
         };
-        slots.push(MacroSlot { name: String::new(), kind, actions });
+        slots.push(MacroSlot {
+            name: String::new(),
+            kind,
+            actions,
+        });
     }
     Ok(slots)
 }
@@ -348,7 +380,11 @@ pub fn parse_area(area: &[u8]) -> Result<Vec<MacroSlot>, MacroError> {
 /// Convert a macro action to the keymap record the MT editor works with.
 /// Only used for display: a macro referenced from MT is `[0x21, slot, kind]`.
 pub fn macro_record(slot: usize, kind: MacroKind) -> KeyRecord {
-    KeyRecord { key_type: KEY_TYPE_MACRO, code1: slot as u8, code2: kind as u8 }
+    KeyRecord {
+        key_type: KEY_TYPE_MACRO,
+        code1: slot as u8,
+        code2: kind as u8,
+    }
 }
 
 #[cfg(test)]
@@ -356,7 +392,11 @@ mod tests {
     use super::*;
 
     fn key(usage: u8, down: bool) -> MacroAction {
-        MacroAction::Key { usage, modifiers: 0, down }
+        MacroAction::Key {
+            usage,
+            modifiers: 0,
+            down,
+        }
     }
 
     #[test]
@@ -388,7 +428,10 @@ mod tests {
 
     #[test]
     fn modifiers_use_the_bitmask_form() {
-        let bytes = encode_actions(&[MacroAction::Modifier { usage: 225, down: true }]);
+        let bytes = encode_actions(&[MacroAction::Modifier {
+            usage: 225,
+            down: true,
+        }]);
         assert_eq!(bytes, vec![4, 0, FLAG_END | FLAG_DOWN | ACTION_MODIFIER, 2]);
     }
 
@@ -427,10 +470,16 @@ mod tests {
             name: "ctrlc".into(),
             kind: MacroKind::Toggle,
             actions: vec![
-                MacroAction::Modifier { usage: 224, down: true },
+                MacroAction::Modifier {
+                    usage: 224,
+                    down: true,
+                },
                 key(6, true),
                 key(6, false),
-                MacroAction::Modifier { usage: 224, down: false },
+                MacroAction::Modifier {
+                    usage: 224,
+                    down: false,
+                },
             ],
         };
         let area = pack_area(&slots).unwrap();

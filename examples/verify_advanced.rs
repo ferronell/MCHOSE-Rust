@@ -26,9 +26,21 @@ fn main() {
     let profile = hid.active_profile().unwrap_or(0);
     println!("active profile {profile}");
 
-    roundtrip("DKS", &hid, profile, Ace68Hid::read_dks, Ace68Hid::write_dks);
+    roundtrip(
+        "DKS",
+        &hid,
+        profile,
+        Ace68Hid::read_dks,
+        Ace68Hid::write_dks,
+    );
     roundtrip("MT", &hid, profile, Ace68Hid::read_mt, Ace68Hid::write_mt);
-    roundtrip("TGL", &hid, profile, Ace68Hid::read_tgl, Ace68Hid::write_tgl);
+    roundtrip(
+        "TGL",
+        &hid,
+        profile,
+        Ace68Hid::read_tgl,
+        Ace68Hid::write_tgl,
+    );
 
     // Patch MT slot 0, verify, restore.
     let original = hid.read_mt(profile).expect("read mt");

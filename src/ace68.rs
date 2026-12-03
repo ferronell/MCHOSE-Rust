@@ -221,7 +221,7 @@ fn layer_base(layer_index: u8) -> Result<u16, Ace68Error> {
     let base = (layer_index as u16)
         .checked_mul(LAYER_STRIDE)
         .ok_or(Ace68Error::InvalidLayerIndex(layer_index))?;
-    if base > 0x1700 {
+    if base > 0x1e00 {
         return Err(Ace68Error::InvalidLayerIndex(layer_index));
     }
     Ok(base)
