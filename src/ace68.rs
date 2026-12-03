@@ -488,7 +488,10 @@ impl Ace68Hid {
             return Err(Ace68Error::PhysicalWriteDisabled);
         }
         for packet in Ace68Codec::keymap_write_requests(layer_index, layer)? {
-            self.send_only(packet)?;
+            // Every write is acknowledged with a full 0xAA echo; leaving those
+            // queued makes the next read consume a stale packet and report
+            // blank or shifted data. Drain each ACK before sending the next.
+            self.send_checked(packet)?;
         }
         Ok(())
     }
